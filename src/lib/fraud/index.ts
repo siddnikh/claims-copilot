@@ -1,7 +1,64 @@
 import type { ClaimFacts, FraudSignalResult } from "@/lib/types";
+import { billedPaise, hospitalsMatch } from "@/lib/claim-utils";
+import { billNumbersOf, checkCrossClaimDuplicates, runClaimChecks, type PriorBill } from "./checks";
+
+export type FraudDeps = {
+  now?: Date;
+  // Other claims that could share this claim's bill. Defaults to a database lookup.
+  findPriorBills?: (facts: ClaimFacts) => Promise<PriorBill[]>;
+};
 
 // Deterministic checks. Cross-claim checks (duplicate bills) read other claims from the database.
-export async function detectFraud(facts: ClaimFacts): Promise<FraudSignalResult[]> {
-  void facts;
-  return [];
+export async function detectFraud(facts: ClaimFacts, deps: FraudDeps = {}): Promise<FraudSignalResult[]> {
+  const priors = await (deps.findPriorBills ?? findPriorBillsInDb)(facts);
+  return [...runClaimChecks(facts, { now: deps.now }), ...checkCrossClaimDuplicates(facts, priors)];
+}
+
+const FIELD_NAMES = ["billNumber", "hospital", "admissionDate", "dischargeDate"] as const;
+
+// Candidates: claims with one of our bill numbers (ExtractedField "billNumber"), or with the same
+// totalBilledPaise. checkCrossClaimDuplicates then decides which candidates are real duplicates.
+export async function findPriorBillsInDb(facts: ClaimFacts): Promise<PriorBill[]> {
+  const { db } = await import("@/lib/db");
+  const billNumbers = billNumbersOf(facts);
+  const rawNumbers = [facts.billNumber.value, ...facts.pages.map((p) => p.extraction.bill_number)].filter((b): b is string => !!b);
+  const total = billedPaise(facts);
+
+  const [byBill, byTotal] = await Promise.all([
+    billNumbers.length
+      ? db.extractedField.findMany({
+          where: {
+            name: "billNumber",
+            claimId: { not: facts.claimId },
+            OR: [...new Set(rawNumbers)].map((value) => ({ value: { equals: value, mode: "insensitive" as const } })),
+          },
+          select: { claimId: true },
+          take: 50,
+        })
+      : Promise.resolve([]),
+    total > 0
+      ? db.claim.findMany({ where: { totalBilledPaise: total, id: { not: facts.claimId } }, select: { id: true }, take: 50 })
+      : Promise.resolve([]),
+  ]);
+  const ids = [...new Set([...byBill.map((r) => r.claimId), ...byTotal.map((r) => r.id)])];
+  if (!ids.length) return [];
+
+  const claims = await db.claim.findMany({
+    where: { id: { in: ids } },
+    select: { id: true, externalId: true, totalBilledPaise: true, fieldsList: { where: { name: { in: [...FIELD_NAMES] } }, select: { name: true, value: true } } },
+  });
+  return claims
+    .map((c) => {
+      const field = (name: (typeof FIELD_NAMES)[number]) => c.fieldsList.find((f) => f.name === name)?.value ?? null;
+      return {
+        claimId: c.id,
+        externalId: c.externalId,
+        hospital: field("hospital"),
+        billNumber: field("billNumber"),
+        admissionDate: field("admissionDate"),
+        dischargeDate: field("dischargeDate"),
+        totalBilledPaise: c.totalBilledPaise,
+      };
+    })
+    .filter((p) => !p.hospital || !facts.hospital.value || hospitalsMatch(p.hospital, facts.hospital.value));
 }
