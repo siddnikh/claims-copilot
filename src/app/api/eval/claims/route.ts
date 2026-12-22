@@ -20,13 +20,25 @@ export async function POST(request: Request) {
 
   const existing = await db.claim.findUnique({ where: { externalId: claim_id } });
   let claimId = existing?.id;
-  if (!existing || existing.status === "failed") {
-    if (existing) await db.claim.delete({ where: { id: existing.id } });
+  if (!existing) {
     const claim = await db.claim.create({
       data: { externalId: claim_id, policyNumber: policy_number, network, source: "eval" },
     });
     claimId = claim.id;
     await audit(claimId, "system", "claim.received", { source: "eval", files, network });
+    await enqueue("claim.ingest", { claimId, payload: { files } });
+  } else if (existing.status === "failed") {
+    // Resubmitting a failed claim resets its work but keeps the claim row, so its audit history survives.
+    claimId = existing.id;
+    await db.$transaction([
+      db.document.deleteMany({ where: { claimId } }),
+      db.job.deleteMany({ where: { claimId } }),
+      db.claim.update({
+        where: { id: claimId },
+        data: { policyNumber: policy_number, network, status: "queued", stage: "queued", progress: 0, error: null },
+      }),
+    ]);
+    await audit(claimId, "system", "claim.resubmitted", { source: "eval", files, network });
     await enqueue("claim.ingest", { claimId, payload: { files } });
   }
 
