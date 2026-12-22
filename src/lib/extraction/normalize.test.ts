@@ -1,0 +1,129 @@
+import { describe, expect, test } from "bun:test";
+import { normalizeDate, normalizeExtraction, normalizeGender, normalizeName, parseAmount, reconcileCategory, splitDiagnosis } from "@/lib/extraction/normalize";
+import type { PageExtraction } from "@/lib/types";
+
+describe("normalizeDate (day first)", () => {
+  test.each([
+    ["05/11/2026", "2026-11-05"],
+    ["5/11/26", "2026-11-05"],
+    ["05-11-2026", "2026-11-05"],
+    ["05.11.2026", "2026-11-05"],
+    ["2026-11-05", "2026-11-05"],
+    ["2026/11/05", "2026-11-05"],
+    ["5 Nov 2026", "2026-11-05"],
+    ["05-Nov-26", "2026-11-05"],
+    ["5th November, 2026", "2026-11-05"],
+    ["Sept 5, 2026", "2026-09-05"],
+    ["०५/११/२०२६", "2026-11-05"],
+    [" 14/10/2026 ", "2026-10-14"],
+  ])("%s -> %s", (raw, iso) => expect(normalizeDate(raw)).toBe(iso));
+
+  test.each(["31/02/2026", "13/13/2026", "yesterday", "", "2026-02-30"])("rejects %p", (raw) => expect(normalizeDate(raw)).toBeNull());
+});
+
+describe("parseAmount", () => {
+  test.each([
+    ["Rs. 1,23,456.00", 123456],
+    ["₹ 5,000/-", 5000],
+    ["INR 1000", 1000],
+    ["1,23,456", 123456],
+    ["84,900.00", 84900],
+    ["Rs 3,500.50", 3500.5],
+    ["(250.00)", -250],
+    ["१,२००", 1200],
+  ] as const)("%s -> %d", (raw, n) => expect(parseAmount(raw)).toBe(n));
+
+  test("numbers pass through rounded to paise; junk is null", () => {
+    expect(parseAmount(1234.567)).toBe(1234.57);
+    expect(parseAmount(Number.NaN)).toBeNull();
+    expect(parseAmount("illegible")).toBeNull();
+    expect(parseAmount(null)).toBeNull();
+  });
+});
+
+describe("text fields", () => {
+  test("names lose honorifics and extra spaces", () => {
+    expect(normalizeName("  Smt.  Geeta   Menon ")).toBe("Geeta Menon");
+    expect(normalizeName("Mr Naveen Iyer")).toBe("Naveen Iyer");
+    expect(normalizeName("N/A")).toBeNull();
+  });
+
+  test("gender", () => {
+    expect(normalizeGender("Female")).toBe("F");
+    expect(normalizeGender("m")).toBe("M");
+    expect(normalizeGender("पुरुष")).toBe("M");
+  });
+
+  test("diagnosis splits the ICD-10 code", () => {
+    expect(splitDiagnosis("Pneumonia (J18.9)")).toEqual({ name: "Pneumonia", icd10: "J18.9" });
+    expect(splitDiagnosis("Dengue fever (A90)")).toEqual({ name: "Dengue fever", icd10: "A90" });
+    expect(splitDiagnosis("Typhoid fever [ICD-10: A01.0]")).toEqual({ name: "Typhoid fever", icd10: "A01.0" });
+    expect(splitDiagnosis("Acute appendicitis")).toEqual({ name: "Acute appendicitis", icd10: null });
+  });
+
+  test("5.1 non-payables are forced by keyword; model categories are otherwise kept", () => {
+    expect(reconcileCategory("Diet charges for attendant", "other")).toBe("non_payable");
+    expect(reconcileCategory("Admission kit", "consumable")).toBe("non_payable");
+    expect(reconcileCategory("Surgical gloves", "consumable")).toBe("non_payable");
+    expect(reconcileCategory("Telephone charges", "other")).toBe("non_payable");
+    expect(reconcileCategory("Pharmacy", "pharmacy")).toBe("pharmacy");
+    expect(reconcileCategory("OT charges", "other")).toBe("ot");
+    expect(reconcileCategory("ICU charges", "other")).toBe("icu");
+    expect(reconcileCategory("Ambulance", "other")).toBe("other");
+  });
+});
+
+const base: PageExtraction = {
+  doc_type: "bill",
+  confidence: 1.4,
+  handwritten: false,
+  language: " EN ",
+  patient_name: "Mrs. Geeta Menon",
+  patient_age: 52.2,
+  patient_gender: "Female",
+  policy_number: "sth 2400074",
+  hospital: "  Sunrise Hospital,  Pune ",
+  admission_date: "21/11/2026",
+  discharge_date: "27-11-2026",
+  document_date: "not a date",
+  diagnosis: "Dengue fever (A90)",
+  procedure: "",
+  bill_number: "SUN / 2026 / 12345",
+  room_type: "Single Room",
+  room_rate_per_day: 5000,
+  printed_total: 51950,
+  line_items: [
+    { description: " Room rent ", category: "room_rent", quantity: 6, rate: 5000, amount: 30000 },
+    { description: "Toiletries", category: "other", quantity: null, rate: null, amount: 250.004 },
+    { description: "", category: "other", quantity: null, rate: null, amount: 0 },
+  ],
+  notes: "",
+};
+
+test("normalizeExtraction cleans every field", () => {
+  const n = normalizeExtraction(base);
+  expect(n).toMatchObject({
+    confidence: 1,
+    language: "en",
+    patient_name: "Geeta Menon",
+    patient_age: 52,
+    patient_gender: "F",
+    policy_number: "STH2400074",
+    hospital: "Sunrise Hospital, Pune",
+    admission_date: "2026-11-21",
+    discharge_date: "2026-11-27",
+    document_date: null,
+    procedure: null,
+    bill_number: "SUN/2026/12345",
+    room_type: "single room",
+    notes: "unparsed document_date: not a date",
+  });
+  expect(n.line_items).toEqual([
+    { description: "Room rent", category: "room_rent", quantity: 6, rate: 5000, amount: 30000 },
+    { description: "Toiletries", category: "non_payable", quantity: null, rate: null, amount: 250 },
+  ]);
+});
+
+test("line items are dropped from non-bill pages", () => {
+  expect(normalizeExtraction({ ...base, doc_type: "discharge" }).line_items).toEqual([]);
+});
