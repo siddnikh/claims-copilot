@@ -4,6 +4,7 @@ import { enqueue, registerHandler } from "@/lib/queue";
 import { download, filenameFromUrl, pdfPageCount, pdfSinglePage, sha256, sniffMime } from "@/lib/files";
 import { extractPage } from "@/lib/extraction";
 import { processClaim } from "@/lib/pipeline/process";
+import "@/lib/core/handlers";
 import type { Prisma } from "@/generated/prisma/client";
 
 async function setStage(claimId: string, stage: string, progress: number) {
