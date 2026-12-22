@@ -1,0 +1,244 @@
+{
+ "claim_id": "CLM009",
+ "policy_number": "STH2400555",
+ "member": {
+  "PolicyNumber": "STH2400555",
+  "Plan": "SENIOR",
+  "MemberName": "Arvind Chauhan",
+  "Age": "63",
+  "Gender": "M",
+  "DateOfBirth": "1963-01-08",
+  "SumInsured": "500000",
+  "FirstPolicyStartDate": "2026-02-16"
+ },
+ "files": [
+  {
+   "file": "scan_01.pdf",
+   "page": 1,
+   "doc_type": "lab",
+   "handwritten": false,
+   "language": "en",
+   "summary": "Precision Diagnostics Lab, Arvind Chauhan, collected 2026-10-22: Hb 14.5 g/dL, WBC 4159/cumm, platelets 107474/cumm, creatinine 0.85 mg/dL",
+   "duplicate_of": null,
+   "anomalies": []
+  },
+  {
+   "file": "IMG_2913.jpg",
+   "page": 1,
+   "doc_type": "prescription",
+   "handwritten": true,
+   "language": "en",
+   "summary": "Prescription pad (photo strongly rotated) Dr. P. Sinha MBBS, MS, Shree Sai Nursing Home; handwritten: Arvind Chauhan, 2026-10-28; Tab Ibuprofen 400 SOS, Tab Pantoprazole 40 1-0-0 x 7d, Cap Amoxiclav 625 1-0-1 x 5d",
+   "duplicate_of": null,
+   "anomalies": []
+  },
+  {
+   "file": "scan_03.pdf",
+   "page": 1,
+   "doc_type": "discharge",
+   "handwritten": false,
+   "language": "en",
+   "summary": "Shree Sai Nursing Home discharge summary: Arvind Chauhan 63 M, IP590033, 2026-10-22 to 2026-10-28, Fracture of radius (S52.5), Open reduction internal fixation, Dr. K. Raman; History: road traffic accident on the day of admission (MLC No. recorded)",
+   "duplicate_of": null,
+   "anomalies": []
+  },
+  {
+   "file": "IMG_8265.jpg",
+   "page": 1,
+   "doc_type": "id",
+   "handwritten": false,
+   "language": "en",
+   "summary": "Phone photo of member ID card: Arvind Chauhan, STH2400555, Starr Senior Care, DOB 1963-01-08, SI Rs 500,000",
+   "duplicate_of": null,
+   "anomalies": []
+  },
+  {
+   "file": "scan_05.pdf",
+   "page": 1,
+   "doc_type": "bill",
+   "handwritten": false,
+   "language": "en",
+   "summary": "Shree Sai Nursing Home, Nagpur final bill SHR/2026/73141 dated 2026-10-28, Arvind Chauhan 63/M, single room Rs 3,500/day x 6, 11 lines incl. surgeon/anaesthetist/OT/implants, TOTAL 125,700.00",
+   "duplicate_of": null,
+   "anomalies": []
+  }
+ ],
+ "patient_per_document": [
+  {
+   "file": "scan_01.pdf",
+   "page": 1,
+   "name": "Arvind Chauhan",
+   "age": null,
+   "gender": null
+  },
+  {
+   "file": "IMG_2913.jpg",
+   "page": 1,
+   "name": "Arvind Chauhan",
+   "age": null,
+   "gender": null
+  },
+  {
+   "file": "scan_03.pdf",
+   "page": 1,
+   "name": "Arvind Chauhan",
+   "age": 63,
+   "gender": "M"
+  },
+  {
+   "file": "IMG_8265.jpg",
+   "page": 1,
+   "name": "Arvind Chauhan",
+   "age": null,
+   "gender": null
+  },
+  {
+   "file": "scan_05.pdf",
+   "page": 1,
+   "name": "Arvind Chauhan",
+   "age": 63,
+   "gender": "M"
+  }
+ ],
+ "admission_date": "2026-10-22",
+ "discharge_date": "2026-10-28",
+ "diagnosis": "Fracture of radius (S52.5)",
+ "procedure": "Open reduction internal fixation",
+ "room": {
+  "type": "normal",
+  "rate_per_day": 3500,
+  "days": 6
+ },
+ "bill": {
+  "hospital": "Shree Sai Nursing Home, Nagpur",
+  "bill_number": "SHR/2026/73141",
+  "bill_date": "2026-10-28",
+  "printed_total": 125700,
+  "line_items": [
+   {
+    "description": "Room rent",
+    "category": "room_rent",
+    "qty": 6,
+    "rate": 3500,
+    "amount": 21000,
+    "file": "scan_05.pdf",
+    "page": 1
+   },
+   {
+    "description": "Nursing charges",
+    "category": "nursing",
+    "qty": null,
+    "rate": null,
+    "amount": 4800,
+    "file": "scan_05.pdf",
+    "page": 1
+   },
+   {
+    "description": "Doctor visit charges",
+    "category": "doctor",
+    "qty": null,
+    "rate": null,
+    "amount": 7200,
+    "file": "scan_05.pdf",
+    "page": 1
+   },
+   {
+    "description": "Surgeon fees",
+    "category": "surgeon",
+    "qty": null,
+    "rate": null,
+    "amount": 25000,
+    "file": "scan_05.pdf",
+    "page": 1
+   },
+   {
+    "description": "Anaesthetist fees",
+    "category": "anaesthetist",
+    "qty": null,
+    "rate": null,
+    "amount": 9000,
+    "file": "scan_05.pdf",
+    "page": 1
+   },
+   {
+    "description": "OT charges",
+    "category": "ot",
+    "qty": null,
+    "rate": null,
+    "amount": 18000,
+    "file": "scan_05.pdf",
+    "page": 1
+   },
+   {
+    "description": "Implants",
+    "category": "implant",
+    "qty": null,
+    "rate": null,
+    "amount": 28000,
+    "file": "scan_05.pdf",
+    "page": 1
+   },
+   {
+    "description": "Pharmacy",
+    "category": "pharmacy",
+    "qty": null,
+    "rate": null,
+    "amount": 6600,
+    "file": "scan_05.pdf",
+    "page": 1
+   },
+   {
+    "description": "Diagnostics",
+    "category": "diagnostic",
+    "qty": null,
+    "rate": null,
+    "amount": 4100,
+    "file": "scan_05.pdf",
+    "page": 1
+   },
+   {
+    "description": "Consumables",
+    "category": "consumable",
+    "qty": null,
+    "rate": null,
+    "amount": 1400,
+    "file": "scan_05.pdf",
+    "page": 1
+   },
+   {
+    "description": "Attendant charges",
+    "category": "non_payable",
+    "qty": null,
+    "rate": null,
+    "amount": 600,
+    "file": "scan_05.pdf",
+    "page": 1
+   }
+  ],
+  "line_sum": 125700
+ },
+ "fraud_signals": [],
+ "computation": [
+  "Plan Starr Senior Care: clause 4.1 normal room limit = 5,000/day",
+  "Room charged 3,500/day <= limit 5,000: no room cap, no proportionate deduction",
+  "Room rent 21,000 -> 21,000 (paid in full)",
+  "Nursing charges 4,800 -> 4,800 (paid in full)",
+  "Doctor visit charges 7,200 -> 7,200 (paid in full)",
+  "Surgeon fees 25,000 -> 25,000 (paid in full)",
+  "Anaesthetist fees 9,000 -> 9,000 (paid in full)",
+  "OT charges 18,000 -> 18,000 (paid in full)",
+  "Implants 28,000 -> 28,000 (paid in full)",
+  "Pharmacy 6,600 -> 6,600 (paid in full)",
+  "Diagnostics 4,100 -> 4,100 (paid in full)",
+  "Consumables 1,400 -> 1,400 (paid in full)",
+  "Attendant charges 600: non-payable (clause 5.1) -> 0",
+  "Admissible after 4.1/4.2/5.1 = 125,100 (non-payables removed: 600)",
+  "Clause 6.1 co-pay 20%: 125,100 x 0.8 = 100,080",
+  "Payable = 100,080"
+ ],
+ "computed_payable": 100080,
+ "gold_payable": 100080,
+ "matches_gold": true,
+ "decision_reasoning": "Documents consistent. Senior Care: room 3,500 under 5,000 limit; attendant charges 600 removed (5.1) -> 125,100; mandatory 20% co-pay (6.1) applied last -> 100,080 -> partial.",
+ "notes": "Accident (RTA, MLC recorded) is stated on the discharge summary: relevant because 3.1 initial waiting does not apply to accidents; members.json FirstPolicyStartDate 2026-02-16 is 248 days before admission, so 3.1 is satisfied regardless and fracture is not a 3.2 condition. Lab platelets 107474 and WBC 4159 are unremarkable noise for a fracture case. Prescription body is handwritten (printed doctor name/hospital header); its drug list is generic and not tied to the diagnosis, so it is weak evidence either way."
+}

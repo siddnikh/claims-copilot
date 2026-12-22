@@ -1,0 +1,221 @@
+{
+ "claim_id": "CLM018",
+ "policy_number": "STH2400814",
+ "member": {
+  "PolicyNumber": "STH2400814",
+  "Plan": "SENIOR",
+  "MemberName": "Lalitha Joshi",
+  "Age": "68",
+  "Gender": "F",
+  "DateOfBirth": "1958-05-13",
+  "SumInsured": "1000000",
+  "FirstPolicyStartDate": "2023-04-29"
+ },
+ "files": [
+  {
+   "file": "scan_01.pdf",
+   "page": 1,
+   "doc_type": "bill",
+   "handwritten": false,
+   "language": "en",
+   "summary": "Lotus Eye Centre, Jaipur final bill LOT/2026/21853 dated 2026-11-20, single room Rs 3,500/day x 1, total 110,300.00.",
+   "duplicate_of": null,
+   "anomalies": []
+  },
+  {
+   "file": "IMG_1748.jpg",
+   "page": 1,
+   "doc_type": "prescription",
+   "handwritten": true,
+   "language": "en",
+   "summary": "Handwritten Rx, Dr. A. Mehta MBBS, MS, Lotus Eye Centre, Lalitha Joshi, 2026-11-20: Cap Amoxiclav 625 1-0-1 x 5d; Tab Ibuprofen 400 SOS; Syp Lactulose 15ml HS.",
+   "duplicate_of": null,
+   "anomalies": []
+  },
+  {
+   "file": "IMG_8523.jpg",
+   "page": 1,
+   "doc_type": "id",
+   "handwritten": false,
+   "language": "en",
+   "summary": "Member card photo: Lalitha Joshi, STH2400814, Starr Senior Care, DOB 1958-05-13, sum insured Rs 1,000,000.",
+   "duplicate_of": null,
+   "anomalies": []
+  },
+  {
+   "file": "scan_04.pdf",
+   "page": 1,
+   "doc_type": "discharge",
+   "handwritten": false,
+   "language": "en",
+   "summary": "Lotus Eye Centre discharge summary: Lalitha Joshi, 68y F, IP610690, 2026-11-19 to 2026-11-20, Cataract (H25.9), Phacoemulsification with IOL, Dr. K. Raman.",
+   "duplicate_of": null,
+   "anomalies": []
+  }
+ ],
+ "patient_per_document": [
+  {
+   "file": "scan_01.pdf",
+   "page": 1,
+   "name": "Lalitha Joshi",
+   "age": 68,
+   "gender": "F"
+  },
+  {
+   "file": "IMG_1748.jpg",
+   "page": 1,
+   "name": "Lalitha Joshi",
+   "age": null,
+   "gender": null
+  },
+  {
+   "file": "IMG_8523.jpg",
+   "page": 1,
+   "name": "Lalitha Joshi",
+   "age": null,
+   "gender": null
+  },
+  {
+   "file": "scan_04.pdf",
+   "page": 1,
+   "name": "Lalitha Joshi",
+   "age": 68,
+   "gender": "F"
+  }
+ ],
+ "admission_date": "2026-11-19",
+ "discharge_date": "2026-11-20",
+ "diagnosis": "Cataract (H25.9)",
+ "procedure": "Phacoemulsification with IOL",
+ "room": {
+  "type": "normal",
+  "rate_per_day": 3500,
+  "days": 1
+ },
+ "bill": {
+  "hospital": "Lotus Eye Centre, Jaipur",
+  "bill_number": "LOT/2026/21853",
+  "bill_date": "2026-11-20",
+  "printed_total": 110300,
+  "line_items": [
+   {
+    "description": "Room rent",
+    "category": "room_rent",
+    "qty": 1,
+    "rate": 3500,
+    "amount": 3500,
+    "file": "scan_01.pdf",
+    "page": 1
+   },
+   {
+    "description": "Nursing charges",
+    "category": "nursing",
+    "qty": null,
+    "rate": null,
+    "amount": 800,
+    "file": "scan_01.pdf",
+    "page": 1
+   },
+   {
+    "description": "Doctor visit charges",
+    "category": "doctor",
+    "qty": null,
+    "rate": null,
+    "amount": 1200,
+    "file": "scan_01.pdf",
+    "page": 1
+   },
+   {
+    "description": "Surgeon fees",
+    "category": "surgeon",
+    "qty": null,
+    "rate": null,
+    "amount": 35000,
+    "file": "scan_01.pdf",
+    "page": 1
+   },
+   {
+    "description": "Anaesthetist fees",
+    "category": "anaesthetist",
+    "qty": null,
+    "rate": null,
+    "amount": 6000,
+    "file": "scan_01.pdf",
+    "page": 1
+   },
+   {
+    "description": "OT charges",
+    "category": "ot",
+    "qty": null,
+    "rate": null,
+    "amount": 18000,
+    "file": "scan_01.pdf",
+    "page": 1
+   },
+   {
+    "description": "Implants",
+    "category": "implant",
+    "qty": null,
+    "rate": null,
+    "amount": 32000,
+    "file": "scan_01.pdf",
+    "page": 1
+   },
+   {
+    "description": "Pharmacy",
+    "category": "pharmacy",
+    "qty": null,
+    "rate": null,
+    "amount": 6400,
+    "file": "scan_01.pdf",
+    "page": 1
+   },
+   {
+    "description": "Diagnostics",
+    "category": "diagnostic",
+    "qty": null,
+    "rate": null,
+    "amount": 4300,
+    "file": "scan_01.pdf",
+    "page": 1
+   },
+   {
+    "description": "Consumables",
+    "category": "consumable",
+    "qty": null,
+    "rate": null,
+    "amount": 2700,
+    "file": "scan_01.pdf",
+    "page": 1
+   },
+   {
+    "description": "Diet charges for attendant",
+    "category": "non_payable",
+    "qty": null,
+    "rate": null,
+    "amount": 400,
+    "file": "scan_01.pdf",
+    "page": 1
+   }
+  ],
+  "line_sum": 110300
+ },
+ "fraud_signals": [],
+ "computation": [
+  "Line items sum to 110,300; printed total 110,300 (matches).",
+  "3.1 initial waiting: first policy start 2023-04-29, admission 2026-11-19 = 1300 days after start (> 30, not applicable).",
+  "3.2 cataract 24-month waiting: cover completes 24 months on 2025-04-29; admission 2026-11-19 is after it -> payable.",
+  "4.1 Starr Senior Care normal room limit = 5,000/day (fixed plan limit); charged 3,500/day x 1 day(s).",
+  "5.1 non-payable removed: Diet charges for attendant 400 (total 400).",
+  "Admissible after 4.1/4.2/5.1 = 109,900.",
+  "4.3 cataract sub-limit 30,000 per eye applied after other deductions: min(109,900, 30,000) = 30,000.",
+  "6.1 co-pay 20% after all deductions and sub-limits (Starr Senior Care, age 68 at admission): 30,000 x 0.8 = 24,000.",
+  "Payable = 24,000."
+ ],
+ "computed_payable": 24000,
+ "gold_payable": 24000,
+ "matches_gold": true,
+ "gold_decision": "partial",
+ "decision_reasoning": "Partial: Senior Care cataract sub-limit 30,000 (4.3) then 20% co-pay (6.1) = 24,000. Same pattern as CLM013.",
+ "notes": "No lab report. Room 3,500 < 5,000 so no 4.2. members.json agrees with the ID card on name, policy, plan, DOB, gender and sum insured; members.json Age 68 = age at admission."
+}

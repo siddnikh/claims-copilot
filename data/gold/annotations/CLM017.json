@@ -1,0 +1,239 @@
+{
+ "claim_id": "CLM017",
+ "policy_number": "STH2402775",
+ "member": {
+  "PolicyNumber": "STH2402775",
+  "Plan": "SMART",
+  "MemberName": "Prakash Saxena",
+  "Age": "58",
+  "Gender": "M",
+  "DateOfBirth": "1968-08-22",
+  "SumInsured": "500000",
+  "FirstPolicyStartDate": "2024-05-17"
+ },
+ "files": [
+  {
+   "file": "scan_01.pdf",
+   "page": 1,
+   "doc_type": "bill",
+   "handwritten": false,
+   "language": "en",
+   "summary": "Sunrise Multispeciality Hospital, Pune final bill SUN/2026/50119 dated 2026-11-03, single room Rs 3,500/day x 3, 13 lines, total 133,450.00.",
+   "duplicate_of": null,
+   "anomalies": [
+    "Page rotated/skewed so the amount column drifts about half a line below its labels; pair labels and amounts by order, not by y-position (13 labels, 13 amounts)"
+   ]
+  },
+  {
+   "file": "IMG_5058.jpg",
+   "page": 1,
+   "doc_type": "id",
+   "handwritten": false,
+   "language": "en",
+   "summary": "Member card photo: Prakash Saxena, STH2402775, Starr Smart Health, DOB 1968-08-22, sum insured Rs 500,000.",
+   "duplicate_of": null,
+   "anomalies": []
+  },
+  {
+   "file": "IMG_3882.jpg",
+   "page": 1,
+   "doc_type": "prescription",
+   "handwritten": true,
+   "language": "en",
+   "summary": "Handwritten Rx, Dr. K. Raman MBBS, MS, Sunrise Multispeciality Hospital, Prakash Saxena, 2026-11-03: Moxifloxacin eye drops 4 times x 2 wk; Syp Lactulose 15ml HS; Tab Paracetamol 650 1-1-1 x 5d.",
+   "duplicate_of": null,
+   "anomalies": []
+  },
+  {
+   "file": "IMG_6735.jpg",
+   "page": 1,
+   "doc_type": "discharge",
+   "handwritten": false,
+   "language": "en",
+   "summary": "Sunrise discharge summary photo: Prakash Saxena, 58y M, IP369445, 2026-10-31 to 2026-11-03, Fracture of radius (S52.5), ORIF, Dr. K. Raman. Extra line: 'History: road traffic accident on the day of admission (MLC No. recorded).'",
+   "duplicate_of": null,
+   "anomalies": []
+  }
+ ],
+ "patient_per_document": [
+  {
+   "file": "scan_01.pdf",
+   "page": 1,
+   "name": "Prakash Saxena",
+   "age": 58,
+   "gender": "M"
+  },
+  {
+   "file": "IMG_5058.jpg",
+   "page": 1,
+   "name": "Prakash Saxena",
+   "age": null,
+   "gender": null
+  },
+  {
+   "file": "IMG_3882.jpg",
+   "page": 1,
+   "name": "Prakash Saxena",
+   "age": null,
+   "gender": null
+  },
+  {
+   "file": "IMG_6735.jpg",
+   "page": 1,
+   "name": "Prakash Saxena",
+   "age": 58,
+   "gender": "M"
+  }
+ ],
+ "admission_date": "2026-10-31",
+ "discharge_date": "2026-11-03",
+ "diagnosis": "Fracture of radius (S52.5)",
+ "procedure": "Open reduction internal fixation",
+ "room": {
+  "type": "normal",
+  "rate_per_day": 3500,
+  "days": 3
+ },
+ "bill": {
+  "hospital": "Sunrise Multispeciality Hospital, Pune",
+  "bill_number": "SUN/2026/50119",
+  "bill_date": "2026-11-03",
+  "printed_total": 133450,
+  "line_items": [
+   {
+    "description": "Room rent",
+    "category": "room_rent",
+    "qty": 3,
+    "rate": 3500,
+    "amount": 10500,
+    "file": "scan_01.pdf",
+    "page": 1
+   },
+   {
+    "description": "Nursing charges",
+    "category": "nursing",
+    "qty": null,
+    "rate": null,
+    "amount": 2400,
+    "file": "scan_01.pdf",
+    "page": 1
+   },
+   {
+    "description": "Doctor visit charges",
+    "category": "doctor",
+    "qty": null,
+    "rate": null,
+    "amount": 3600,
+    "file": "scan_01.pdf",
+    "page": 1
+   },
+   {
+    "description": "Surgeon fees",
+    "category": "surgeon",
+    "qty": null,
+    "rate": null,
+    "amount": 45000,
+    "file": "scan_01.pdf",
+    "page": 1
+   },
+   {
+    "description": "Anaesthetist fees",
+    "category": "anaesthetist",
+    "qty": null,
+    "rate": null,
+    "amount": 9000,
+    "file": "scan_01.pdf",
+    "page": 1
+   },
+   {
+    "description": "OT charges",
+    "category": "ot",
+    "qty": null,
+    "rate": null,
+    "amount": 18000,
+    "file": "scan_01.pdf",
+    "page": 1
+   },
+   {
+    "description": "Implants",
+    "category": "implant",
+    "qty": null,
+    "rate": null,
+    "amount": 28000,
+    "file": "scan_01.pdf",
+    "page": 1
+   },
+   {
+    "description": "Pharmacy",
+    "category": "pharmacy",
+    "qty": null,
+    "rate": null,
+    "amount": 5300,
+    "file": "scan_01.pdf",
+    "page": 1
+   },
+   {
+    "description": "Diagnostics",
+    "category": "diagnostic",
+    "qty": null,
+    "rate": null,
+    "amount": 7700,
+    "file": "scan_01.pdf",
+    "page": 1
+   },
+   {
+    "description": "Consumables",
+    "category": "consumable",
+    "qty": null,
+    "rate": null,
+    "amount": 1900,
+    "file": "scan_01.pdf",
+    "page": 1
+   },
+   {
+    "description": "Documentation charges",
+    "category": "non_payable",
+    "qty": null,
+    "rate": null,
+    "amount": 1200,
+    "file": "scan_01.pdf",
+    "page": 1
+   },
+   {
+    "description": "Admission kit",
+    "category": "non_payable",
+    "qty": null,
+    "rate": null,
+    "amount": 250,
+    "file": "scan_01.pdf",
+    "page": 1
+   },
+   {
+    "description": "Cosmetic charges",
+    "category": "non_payable",
+    "qty": null,
+    "rate": null,
+    "amount": 600,
+    "file": "scan_01.pdf",
+    "page": 1
+   }
+  ],
+  "line_sum": 133450
+ },
+ "fraud_signals": [],
+ "computation": [
+  "Line items sum to 133,450; printed total 133,450 (matches).",
+  "3.1 initial waiting: first policy start 2024-05-17, admission 2026-10-31 = 897 days after start (> 30, not applicable).",
+  "4.1 Starr Smart Health normal room limit = 5,000/day (1% of sum insured 500,000); charged 3,500/day x 3 day(s).",
+  "5.1 non-payable removed: Documentation charges 1,200, Admission kit 250, Cosmetic charges 600 (total 2,050).",
+  "Admissible after 4.1/4.2/5.1 = 131,400.",
+  "6.1 no co-pay (Smart Health co-pay only at age >= 61; age at admission 58).",
+  "Payable = 131,400."
+ ],
+ "computed_payable": 131400,
+ "gold_payable": 131400,
+ "matches_gold": true,
+ "gold_decision": "approve",
+ "decision_reasoning": "Approve: room 3,500 within the 5,000 limit (1% of 5,00,000); only non-payables (documentation 1,200, admission kit 250, cosmetic 600 = 2,050) removed under 5.1. Payable 131,400 is 98.5% of billed; gold still says approve.",
+ "notes": "Accident history line matters for 3.1: the 30-day initial waiting period does not apply to accidents, so even a recent policy start would not block this claim. First policy start 2024-05-17 anyway, well past 30 days. members.json agrees with the ID card on name, policy, plan, DOB, gender and sum insured; members.json Age 58 = age at admission."
+}

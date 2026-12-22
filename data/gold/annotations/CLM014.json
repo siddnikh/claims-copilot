@@ -1,0 +1,187 @@
+{
+ "claim_id": "CLM014",
+ "policy_number": "STH2400962",
+ "member": {
+  "PolicyNumber": "STH2400962",
+  "Plan": "SENIOR",
+  "MemberName": "Geeta Saxena",
+  "Age": "71",
+  "Gender": "F",
+  "DateOfBirth": "1955-01-08",
+  "SumInsured": "1000000",
+  "FirstPolicyStartDate": "2023-12-05"
+ },
+ "files": [
+  {
+   "file": "IMG_5240.jpg",
+   "page": 1,
+   "doc_type": "prescription",
+   "handwritten": true,
+   "language": "en",
+   "summary": "Handwritten Rx, Dr. A. Mehta MBBS, MS, Sunrise Multispeciality Hospital, Geeta Saxena, 2026-11-27: Cap Amoxiclav 625 1-0-1 x 5d; Tab Pantoprazole 40 1-0-0 x 7d; Moxifloxacin eye drops 4 times x 2 wk.",
+   "duplicate_of": null,
+   "anomalies": [
+    "Eye drops prescribed for pneumonia (template noise)"
+   ]
+  },
+  {
+   "file": "IMG_5907.jpg",
+   "page": 1,
+   "doc_type": "id",
+   "handwritten": false,
+   "language": "en",
+   "summary": "Member card photo: Geeta Saxena, STH2400962, Starr Senior Care, DOB 1955-01-08, sum insured Rs 1,000,000.",
+   "duplicate_of": null,
+   "anomalies": [
+    "Member name rendered in italics (font noise)"
+   ]
+  },
+  {
+   "file": "scan_03.pdf",
+   "page": 1,
+   "doc_type": "discharge",
+   "handwritten": false,
+   "language": "en",
+   "summary": "Sunrise Multispeciality Hospital discharge summary: Geeta Saxena, 71y F, IP318976, 2026-11-21 to 2026-11-27, Pneumonia (J18.9), Medical management, Dr. A. Mehta.",
+   "duplicate_of": null,
+   "anomalies": []
+  },
+  {
+   "file": "scan_04.pdf",
+   "page": 1,
+   "doc_type": "bill",
+   "handwritten": false,
+   "language": "en",
+   "summary": "Sunrise Multispeciality Hospital, Pune final bill SUN/2026/64153 dated 2026-11-27, ICU Rs 7,000/day x 6, total 70,500.00.",
+   "duplicate_of": null,
+   "anomalies": []
+  }
+ ],
+ "patient_per_document": [
+  {
+   "file": "IMG_5240.jpg",
+   "page": 1,
+   "name": "Geeta Saxena",
+   "age": null,
+   "gender": null
+  },
+  {
+   "file": "IMG_5907.jpg",
+   "page": 1,
+   "name": "Geeta Saxena",
+   "age": null,
+   "gender": null
+  },
+  {
+   "file": "scan_03.pdf",
+   "page": 1,
+   "name": "Geeta Saxena",
+   "age": 71,
+   "gender": "F"
+  },
+  {
+   "file": "scan_04.pdf",
+   "page": 1,
+   "name": "Geeta Saxena",
+   "age": 71,
+   "gender": "F"
+  }
+ ],
+ "admission_date": "2026-11-21",
+ "discharge_date": "2026-11-27",
+ "diagnosis": "Pneumonia (J18.9)",
+ "procedure": "Medical management",
+ "room": {
+  "type": "icu",
+  "rate_per_day": 7000,
+  "days": 6
+ },
+ "bill": {
+  "hospital": "Sunrise Multispeciality Hospital, Pune",
+  "bill_number": "SUN/2026/64153",
+  "bill_date": "2026-11-27",
+  "printed_total": 70500,
+  "line_items": [
+   {
+    "description": "Room rent",
+    "category": "room_rent",
+    "qty": 6,
+    "rate": 7000,
+    "amount": 42000,
+    "file": "scan_04.pdf",
+    "page": 1
+   },
+   {
+    "description": "Nursing charges",
+    "category": "nursing",
+    "qty": null,
+    "rate": null,
+    "amount": 4800,
+    "file": "scan_04.pdf",
+    "page": 1
+   },
+   {
+    "description": "Doctor visit charges",
+    "category": "doctor",
+    "qty": null,
+    "rate": null,
+    "amount": 7200,
+    "file": "scan_04.pdf",
+    "page": 1
+   },
+   {
+    "description": "Pharmacy",
+    "category": "pharmacy",
+    "qty": null,
+    "rate": null,
+    "amount": 6700,
+    "file": "scan_04.pdf",
+    "page": 1
+   },
+   {
+    "description": "Diagnostics",
+    "category": "diagnostic",
+    "qty": null,
+    "rate": null,
+    "amount": 6000,
+    "file": "scan_04.pdf",
+    "page": 1
+   },
+   {
+    "description": "Consumables",
+    "category": "consumable",
+    "qty": null,
+    "rate": null,
+    "amount": 3400,
+    "file": "scan_04.pdf",
+    "page": 1
+   },
+   {
+    "description": "Toiletries",
+    "category": "non_payable",
+    "qty": null,
+    "rate": null,
+    "amount": 400,
+    "file": "scan_04.pdf",
+    "page": 1
+   }
+  ],
+  "line_sum": 70500
+ },
+ "fraud_signals": [],
+ "computation": [
+  "Line items sum to 70,500; printed total 70,500 (matches).",
+  "3.1 initial waiting: first policy start 2023-12-05, admission 2026-11-21 = 1082 days after start (> 30, not applicable).",
+  "4.1 Starr Senior Care icu room limit = 10,000/day (fixed plan limit); charged 7,000/day x 6 day(s).",
+  "5.1 non-payable removed: Toiletries 400 (total 400).",
+  "Admissible after 4.1/4.2/5.1 = 70,100.",
+  "6.1 co-pay 20% after all deductions and sub-limits (Starr Senior Care, age 71 at admission): 70,100 x 0.8 = 56,080.",
+  "Payable = 56,080."
+ ],
+ "computed_payable": 56080,
+ "gold_payable": 56080,
+ "matches_gold": true,
+ "gold_decision": "partial",
+ "decision_reasoning": "Partial: ICU 7,000/day is within the Senior Care ICU limit 10,000, so no 4.2; toiletries 400 removed (5.1); 20% co-pay (6.1) on 70,100 = 56,080.",
+ "notes": "No lab report in this claim. ICU stay; day count 6 = discharge minus admission (midnights), matching the bill's 'x 6'. members.json agrees with the ID card on name, policy, plan, DOB, gender and sum insured; members.json Age 71 = age at admission."
+}

@@ -1,0 +1,223 @@
+{
+ "claim_id": "CLM003",
+ "policy_number": "STH2402405",
+ "member": {
+  "PolicyNumber": "STH2402405",
+  "Plan": "SMART",
+  "MemberName": "Venkat Pillai",
+  "Age": "50",
+  "Gender": "M",
+  "DateOfBirth": "1976-04-23",
+  "SumInsured": "1000000",
+  "FirstPolicyStartDate": "2022-12-23"
+ },
+ "files": [
+  {
+   "file": "scan_01.pdf",
+   "page": 1,
+   "doc_type": "discharge",
+   "handwritten": false,
+   "language": "en",
+   "summary": "Apollo Lite Clinic discharge summary: Venkat Pillai 50 M, IP372019, 2026-11-21 to 2026-11-27, Dengue fever (A90), medical management, Dr. P. Sinha",
+   "duplicate_of": null,
+   "anomalies": []
+  },
+  {
+   "file": "IMG_2242.jpg",
+   "page": 1,
+   "doc_type": "id",
+   "handwritten": false,
+   "language": "en",
+   "summary": "Phone photo of member ID card: Venkat Pillai, STH2402405, Starr Smart Health, DOB 1976-04-23, SI Rs 1,000,000",
+   "duplicate_of": null,
+   "anomalies": []
+  },
+  {
+   "file": "scan_03.pdf",
+   "page": 1,
+   "doc_type": "bill",
+   "handwritten": false,
+   "language": "en",
+   "summary": "Apollo Lite Clinic, Chennai final bill APO/2026/31199 dated 2026-11-27, Venkat Pillai 50/M, single room Rs 18,000/day x 6, 9 lines, TOTAL 139,300.00",
+   "duplicate_of": null,
+   "anomalies": []
+  },
+  {
+   "file": "IMG_6233.jpg",
+   "page": 1,
+   "doc_type": "prescription",
+   "handwritten": true,
+   "language": "en",
+   "summary": "Prescription pad Dr. A. Mehta MBBS, MS, Apollo Lite Clinic; handwritten: Venkat Pillai, 2026-11-27; Tab Pantoprazole 40 1-0-0 x 7d, Tab Ibuprofen 400 SOS, Tab Paracetamol 650 1-1-1 x 5d",
+   "duplicate_of": null,
+   "anomalies": []
+  },
+  {
+   "file": "scan_05.pdf",
+   "page": 1,
+   "doc_type": "lab",
+   "handwritten": false,
+   "language": "en",
+   "summary": "Precision Diagnostics Lab, Venkat Pillai, collected 2026-11-21: Hb 10.5 g/dL, WBC 6418/cumm, platelets 114373/cumm, creatinine 0.78 mg/dL",
+   "duplicate_of": null,
+   "anomalies": []
+  }
+ ],
+ "patient_per_document": [
+  {
+   "file": "scan_01.pdf",
+   "page": 1,
+   "name": "Venkat Pillai",
+   "age": 50,
+   "gender": "M"
+  },
+  {
+   "file": "IMG_2242.jpg",
+   "page": 1,
+   "name": "Venkat Pillai",
+   "age": null,
+   "gender": null
+  },
+  {
+   "file": "scan_03.pdf",
+   "page": 1,
+   "name": "Venkat Pillai",
+   "age": 50,
+   "gender": "M"
+  },
+  {
+   "file": "IMG_6233.jpg",
+   "page": 1,
+   "name": "Venkat Pillai",
+   "age": null,
+   "gender": null
+  },
+  {
+   "file": "scan_05.pdf",
+   "page": 1,
+   "name": "Venkat Pillai",
+   "age": null,
+   "gender": null
+  }
+ ],
+ "admission_date": "2026-11-21",
+ "discharge_date": "2026-11-27",
+ "diagnosis": "Dengue fever (A90)",
+ "procedure": "Medical management",
+ "room": {
+  "type": "normal",
+  "rate_per_day": 18000,
+  "days": 6
+ },
+ "bill": {
+  "hospital": "Apollo Lite Clinic, Chennai",
+  "bill_number": "APO/2026/31199",
+  "bill_date": "2026-11-27",
+  "printed_total": 139300,
+  "line_items": [
+   {
+    "description": "Room rent",
+    "category": "room_rent",
+    "qty": 6,
+    "rate": 18000,
+    "amount": 108000,
+    "file": "scan_03.pdf",
+    "page": 1
+   },
+   {
+    "description": "Nursing charges",
+    "category": "nursing",
+    "qty": null,
+    "rate": null,
+    "amount": 4800,
+    "file": "scan_03.pdf",
+    "page": 1
+   },
+   {
+    "description": "Doctor visit charges",
+    "category": "doctor",
+    "qty": null,
+    "rate": null,
+    "amount": 7200,
+    "file": "scan_03.pdf",
+    "page": 1
+   },
+   {
+    "description": "Pharmacy",
+    "category": "pharmacy",
+    "qty": null,
+    "rate": null,
+    "amount": 11100,
+    "file": "scan_03.pdf",
+    "page": 1
+   },
+   {
+    "description": "Diagnostics",
+    "category": "diagnostic",
+    "qty": null,
+    "rate": null,
+    "amount": 4800,
+    "file": "scan_03.pdf",
+    "page": 1
+   },
+   {
+    "description": "Consumables",
+    "category": "consumable",
+    "qty": null,
+    "rate": null,
+    "amount": 1200,
+    "file": "scan_03.pdf",
+    "page": 1
+   },
+   {
+    "description": "Admission kit",
+    "category": "non_payable",
+    "qty": null,
+    "rate": null,
+    "amount": 1200,
+    "file": "scan_03.pdf",
+    "page": 1
+   },
+   {
+    "description": "Cosmetic charges",
+    "category": "non_payable",
+    "qty": null,
+    "rate": null,
+    "amount": 400,
+    "file": "scan_03.pdf",
+    "page": 1
+   },
+   {
+    "description": "Attendant charges",
+    "category": "non_payable",
+    "qty": null,
+    "rate": null,
+    "amount": 600,
+    "file": "scan_03.pdf",
+    "page": 1
+   }
+  ],
+  "line_sum": 139300
+ },
+ "fraud_signals": [],
+ "computation": [
+  "Plan Starr Smart Health, SI 1,000,000: clause 4.1 normal room limit = 1% x 1,000,000 = 10,000/day",
+  "Room charged 18,000/day x 6 days > limit: room rent payable = 10,000 x 6 = 60,000; clause 4.2 proportion = 10,000/18,000 = 0.555556",
+  "Room rent 108,000 -> 60,000 (clause 4.1)",
+  "Nursing charges 4,800 x 10,000/18,000 = 2666.67 -> 2,667 (clause 4.2, rounded half-up per line)",
+  "Doctor visit charges 7,200 x 10,000/18,000 = 4000.00 -> 4,000 (clause 4.2, rounded half-up per line)",
+  "Pharmacy 11,100 -> 11,100 (paid in full)",
+  "Diagnostics 4,800 -> 4,800 (paid in full)",
+  "Consumables 1,200 -> 1,200 (paid in full)",
+  "Admission kit 1,200: non-payable (clause 5.1) -> 0",
+  "Cosmetic charges 400: non-payable (clause 5.1) -> 0",
+  "Attendant charges 600: non-payable (clause 5.1) -> 0",
+  "Admissible after 4.1/4.2/5.1 = 83,767 (non-payables removed: 2,200)",
+  "Payable = 83,767"
+ ],
+ "computed_payable": 83767,
+ "gold_payable": 83767,
+ "matches_gold": true,
+ "decision_reasoning": "Documents consistent. Room 18,000/day exceeds Smart normal limit 1% x 10,00,000 = 10,000/day, so 4.1 cap and 4.2 proportionate deduction (5/9) on nursing and doctor visit; plus 5.1 non-payables. Payable well below billed -> partial.",
+ "notes": "Rounding: nursing 2,666.67 -> 2,667 (half-up). Prescription body is handwritten (printed doctor name/hospital header); its drug list is generic and not tied to the diagnosis, so it is weak evidence either way."
+}

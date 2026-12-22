@@ -1,0 +1,238 @@
+{
+ "claim_id": "CLM020",
+ "policy_number": "STH2401443",
+ "member": {
+  "PolicyNumber": "STH2401443",
+  "Plan": "FAMILY",
+  "MemberName": "Naveen Das",
+  "Age": "60",
+  "Gender": "M",
+  "DateOfBirth": "1966-05-17",
+  "SumInsured": "300000",
+  "FirstPolicyStartDate": "2023-07-07"
+ },
+ "files": [
+  {
+   "file": "IMG_5516.jpg",
+   "page": 1,
+   "doc_type": "prescription",
+   "handwritten": true,
+   "language": "en",
+   "summary": "Handwritten Rx, Dr. K. Raman MBBS, MS, Apollo Lite Clinic, Naveen Das, 2026-11-03: Tab Paracetamol 650 1-1-1 x 5d; Cap Amoxiclav 625 1-0-1 x 5d; Moxifloxacin eye drops 4 times x 2 wk.",
+   "duplicate_of": null,
+   "anomalies": []
+  },
+  {
+   "file": "scan_02.pdf",
+   "page": 1,
+   "doc_type": "lab",
+   "handwritten": false,
+   "language": "en",
+   "summary": "Precision Diagnostics Lab, Naveen Das, collected 2026-11-02: Hb 10.2, WBC 11537, Platelets 163687, Creatinine 0.64.",
+   "duplicate_of": null,
+   "anomalies": []
+  },
+  {
+   "file": "IMG_3523.jpg",
+   "page": 1,
+   "doc_type": "id",
+   "handwritten": false,
+   "language": "en",
+   "summary": "Member card photo: Naveen Das, STH2401443, Starr Family Floater, DOB 1966-05-17, sum insured Rs 300,000.",
+   "duplicate_of": null,
+   "anomalies": []
+  },
+  {
+   "file": "scan_04.pdf",
+   "page": 1,
+   "doc_type": "discharge",
+   "handwritten": false,
+   "language": "en",
+   "summary": "Apollo Lite Clinic discharge summary: Naveen Das, 60y M, IP797103, 2026-11-02 to 2026-11-03, Cataract (H25.9), Phacoemulsification with IOL, Dr. A. Mehta.",
+   "duplicate_of": null,
+   "anomalies": []
+  },
+  {
+   "file": "scan_05.pdf",
+   "page": 1,
+   "doc_type": "bill",
+   "handwritten": false,
+   "language": "en",
+   "summary": "Apollo Lite Clinic, Chennai final bill APO/2026/15831 dated 2026-11-03, single room Rs 6,000/day x 1, total 97,000.00.",
+   "duplicate_of": null,
+   "anomalies": []
+  }
+ ],
+ "patient_per_document": [
+  {
+   "file": "IMG_5516.jpg",
+   "page": 1,
+   "name": "Naveen Das",
+   "age": null,
+   "gender": null
+  },
+  {
+   "file": "scan_02.pdf",
+   "page": 1,
+   "name": "Naveen Das",
+   "age": null,
+   "gender": null
+  },
+  {
+   "file": "IMG_3523.jpg",
+   "page": 1,
+   "name": "Naveen Das",
+   "age": null,
+   "gender": null
+  },
+  {
+   "file": "scan_04.pdf",
+   "page": 1,
+   "name": "Naveen Das",
+   "age": 60,
+   "gender": "M"
+  },
+  {
+   "file": "scan_05.pdf",
+   "page": 1,
+   "name": "Naveen Das",
+   "age": 60,
+   "gender": "M"
+  }
+ ],
+ "admission_date": "2026-11-02",
+ "discharge_date": "2026-11-03",
+ "diagnosis": "Cataract (H25.9)",
+ "procedure": "Phacoemulsification with IOL",
+ "room": {
+  "type": "normal",
+  "rate_per_day": 6000,
+  "days": 1
+ },
+ "bill": {
+  "hospital": "Apollo Lite Clinic, Chennai",
+  "bill_number": "APO/2026/15831",
+  "bill_date": "2026-11-03",
+  "printed_total": 97000,
+  "line_items": [
+   {
+    "description": "Room rent",
+    "category": "room_rent",
+    "qty": 1,
+    "rate": 6000,
+    "amount": 6000,
+    "file": "scan_05.pdf",
+    "page": 1
+   },
+   {
+    "description": "Nursing charges",
+    "category": "nursing",
+    "qty": null,
+    "rate": null,
+    "amount": 800,
+    "file": "scan_05.pdf",
+    "page": 1
+   },
+   {
+    "description": "Doctor visit charges",
+    "category": "doctor",
+    "qty": null,
+    "rate": null,
+    "amount": 1200,
+    "file": "scan_05.pdf",
+    "page": 1
+   },
+   {
+    "description": "Surgeon fees",
+    "category": "surgeon",
+    "qty": null,
+    "rate": null,
+    "amount": 35000,
+    "file": "scan_05.pdf",
+    "page": 1
+   },
+   {
+    "description": "Anaesthetist fees",
+    "category": "anaesthetist",
+    "qty": null,
+    "rate": null,
+    "amount": 6000,
+    "file": "scan_05.pdf",
+    "page": 1
+   },
+   {
+    "description": "OT charges",
+    "category": "ot",
+    "qty": null,
+    "rate": null,
+    "amount": 12000,
+    "file": "scan_05.pdf",
+    "page": 1
+   },
+   {
+    "description": "Implants",
+    "category": "implant",
+    "qty": null,
+    "rate": null,
+    "amount": 25000,
+    "file": "scan_05.pdf",
+    "page": 1
+   },
+   {
+    "description": "Pharmacy",
+    "category": "pharmacy",
+    "qty": null,
+    "rate": null,
+    "amount": 5900,
+    "file": "scan_05.pdf",
+    "page": 1
+   },
+   {
+    "description": "Diagnostics",
+    "category": "diagnostic",
+    "qty": null,
+    "rate": null,
+    "amount": 2200,
+    "file": "scan_05.pdf",
+    "page": 1
+   },
+   {
+    "description": "Consumables",
+    "category": "consumable",
+    "qty": null,
+    "rate": null,
+    "amount": 2500,
+    "file": "scan_05.pdf",
+    "page": 1
+   },
+   {
+    "description": "Toiletries",
+    "category": "non_payable",
+    "qty": null,
+    "rate": null,
+    "amount": 400,
+    "file": "scan_05.pdf",
+    "page": 1
+   }
+  ],
+  "line_sum": 97000
+ },
+ "fraud_signals": [],
+ "computation": [
+  "Line items sum to 97,000; printed total 97,000 (matches).",
+  "3.1 initial waiting: first policy start 2023-07-07, admission 2026-11-02 = 1214 days after start (> 30, not applicable).",
+  "3.2 cataract 24-month waiting: cover completes 24 months on 2025-07-07; admission 2026-11-02 is after it -> payable.",
+  "4.1 Starr Family Floater normal room limit = 6,000/day (fixed plan limit); charged 6,000/day x 1 day(s).",
+  "5.1 non-payable removed: Toiletries 400 (total 400).",
+  "Admissible after 4.1/4.2/5.1 = 96,600.",
+  "4.3 cataract sub-limit 35,000 per eye applied after other deductions: min(96,600, 35,000) = 35,000.",
+  "6.1 no co-pay (Family Floater has no co-pay).",
+  "Payable = 35,000."
+ ],
+ "computed_payable": 35000,
+ "gold_payable": 35000,
+ "matches_gold": true,
+ "gold_decision": "partial",
+ "decision_reasoning": "Partial: Family Floater cataract sub-limit 35,000 (4.3) caps 96,600 admissible. Room 6,000 equals the limit, no 4.2; Family Floater has no co-pay.",
+ "notes": "'Apollo Lite Clinic' is a fictional hospital name in the pack. members.json agrees with the ID card on name, policy, plan, DOB, gender and sum insured; members.json Age 60 = age at admission."
+}

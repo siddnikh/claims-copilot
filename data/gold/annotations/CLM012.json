@@ -1,0 +1,240 @@
+{
+ "claim_id": "CLM012",
+ "policy_number": "STH2401961",
+ "member": {
+  "PolicyNumber": "STH2401961",
+  "Plan": "SMART",
+  "MemberName": "Prakash Bhatt",
+  "Age": "46",
+  "Gender": "M",
+  "DateOfBirth": "1980-02-03",
+  "SumInsured": "300000",
+  "FirstPolicyStartDate": "2022-02-14"
+ },
+ "files": [
+  {
+   "file": "scan_01.pdf",
+   "page": 1,
+   "doc_type": "lab",
+   "handwritten": false,
+   "language": "en",
+   "summary": "Precision Diagnostics Lab, Prakash Bhatt, collected 2026-10-08: Hb 10.2 g/dL, WBC 10576/cumm, Platelets 83822/cumm, Creatinine 1.23 mg/dL.",
+   "duplicate_of": null,
+   "anomalies": []
+  },
+  {
+   "file": "IMG_9023.jpg",
+   "page": 1,
+   "doc_type": "prescription",
+   "handwritten": true,
+   "language": "en",
+   "summary": "Handwritten Rx, Dr. K. Raman MBBS, MS, Lotus Eye Centre, Prakash Bhatt, 2026-10-09: Tab Pantoprazole 40 1-0-0 x 7d; Cap Amoxiclav 625 1-0-1 x 5d; Tab Ibuprofen 400 SOS.",
+   "duplicate_of": null,
+   "anomalies": []
+  },
+  {
+   "file": "IMG_4314.jpg",
+   "page": 1,
+   "doc_type": "discharge",
+   "handwritten": false,
+   "language": "en",
+   "summary": "Lotus Eye Centre discharge summary photo (skewed): Prakash Bhatt, 46y M, IP749378, admitted 2026-10-08, discharged 2026-10-09, Cataract (H25.9), Phacoemulsification with IOL, Dr. S. Kapoor.",
+   "duplicate_of": null,
+   "anomalies": []
+  },
+  {
+   "file": "IMG_2842.jpg",
+   "page": 1,
+   "doc_type": "id",
+   "handwritten": false,
+   "language": "en",
+   "summary": "Member card photo: Prakash Bhatt, STH2401961, Starr Smart Health, DOB 1980-02-03, sum insured Rs 300,000.",
+   "duplicate_of": null,
+   "anomalies": []
+  },
+  {
+   "file": "scan_05.pdf",
+   "page": 1,
+   "doc_type": "bill",
+   "handwritten": false,
+   "language": "en",
+   "summary": "Lotus Eye Centre, Jaipur final bill LOT/2026/64402 dated 2026-10-09, single room Rs 3,000/day x 1, total 107,800.00.",
+   "duplicate_of": null,
+   "anomalies": [
+    "GSTIN state code 27 (Maharashtra) on a Jaipur (Rajasthan) hospital; every hospital in the pack uses 27AAACS..., so this is a generator artefact, not a claim-specific signal"
+   ]
+  }
+ ],
+ "patient_per_document": [
+  {
+   "file": "scan_01.pdf",
+   "page": 1,
+   "name": "Prakash Bhatt",
+   "age": null,
+   "gender": null
+  },
+  {
+   "file": "IMG_9023.jpg",
+   "page": 1,
+   "name": "Prakash Bhatt",
+   "age": null,
+   "gender": null
+  },
+  {
+   "file": "IMG_4314.jpg",
+   "page": 1,
+   "name": "Prakash Bhatt",
+   "age": 46,
+   "gender": "M"
+  },
+  {
+   "file": "IMG_2842.jpg",
+   "page": 1,
+   "name": "Prakash Bhatt",
+   "age": null,
+   "gender": null
+  },
+  {
+   "file": "scan_05.pdf",
+   "page": 1,
+   "name": "Prakash Bhatt",
+   "age": 46,
+   "gender": "M"
+  }
+ ],
+ "admission_date": "2026-10-08",
+ "discharge_date": "2026-10-09",
+ "diagnosis": "Cataract (H25.9)",
+ "procedure": "Phacoemulsification with IOL",
+ "room": {
+  "type": "normal",
+  "rate_per_day": 3000,
+  "days": 1
+ },
+ "bill": {
+  "hospital": "Lotus Eye Centre, Jaipur",
+  "bill_number": "LOT/2026/64402",
+  "bill_date": "2026-10-09",
+  "printed_total": 107800,
+  "line_items": [
+   {
+    "description": "Room rent",
+    "category": "room_rent",
+    "qty": 1,
+    "rate": 3000,
+    "amount": 3000,
+    "file": "scan_05.pdf",
+    "page": 1
+   },
+   {
+    "description": "Nursing charges",
+    "category": "nursing",
+    "qty": null,
+    "rate": null,
+    "amount": 800,
+    "file": "scan_05.pdf",
+    "page": 1
+   },
+   {
+    "description": "Doctor visit charges",
+    "category": "doctor",
+    "qty": null,
+    "rate": null,
+    "amount": 1200,
+    "file": "scan_05.pdf",
+    "page": 1
+   },
+   {
+    "description": "Surgeon fees",
+    "category": "surgeon",
+    "qty": null,
+    "rate": null,
+    "amount": 35000,
+    "file": "scan_05.pdf",
+    "page": 1
+   },
+   {
+    "description": "Anaesthetist fees",
+    "category": "anaesthetist",
+    "qty": null,
+    "rate": null,
+    "amount": 9000,
+    "file": "scan_05.pdf",
+    "page": 1
+   },
+   {
+    "description": "OT charges",
+    "category": "ot",
+    "qty": null,
+    "rate": null,
+    "amount": 12000,
+    "file": "scan_05.pdf",
+    "page": 1
+   },
+   {
+    "description": "Implants",
+    "category": "implant",
+    "qty": null,
+    "rate": null,
+    "amount": 32000,
+    "file": "scan_05.pdf",
+    "page": 1
+   },
+   {
+    "description": "Pharmacy",
+    "category": "pharmacy",
+    "qty": null,
+    "rate": null,
+    "amount": 7700,
+    "file": "scan_05.pdf",
+    "page": 1
+   },
+   {
+    "description": "Diagnostics",
+    "category": "diagnostic",
+    "qty": null,
+    "rate": null,
+    "amount": 1600,
+    "file": "scan_05.pdf",
+    "page": 1
+   },
+   {
+    "description": "Consumables",
+    "category": "consumable",
+    "qty": null,
+    "rate": null,
+    "amount": 4300,
+    "file": "scan_05.pdf",
+    "page": 1
+   },
+   {
+    "description": "Admission kit",
+    "category": "non_payable",
+    "qty": null,
+    "rate": null,
+    "amount": 1200,
+    "file": "scan_05.pdf",
+    "page": 1
+   }
+  ],
+  "line_sum": 107800
+ },
+ "fraud_signals": [],
+ "computation": [
+  "Line items sum to 107,800; printed total 107,800 (matches).",
+  "3.1 initial waiting: first policy start 2022-02-14, admission 2026-10-08 = 1697 days after start (> 30, not applicable).",
+  "3.2 cataract 24-month waiting: cover completes 24 months on 2024-02-14; admission 2026-10-08 is after it -> payable.",
+  "4.1 Starr Smart Health normal room limit = 3,000/day (1% of sum insured 300,000); charged 3,000/day x 1 day(s).",
+  "5.1 non-payable removed: Admission kit 1,200 (total 1,200).",
+  "Admissible after 4.1/4.2/5.1 = 106,600.",
+  "4.3 cataract sub-limit 40,000 per eye applied after other deductions: min(106,600, 40,000) = 40,000.",
+  "6.1 no co-pay (Smart Health co-pay only at age >= 61; age at admission 46).",
+  "Payable = 40,000."
+ ],
+ "computed_payable": 40000,
+ "gold_payable": 40000,
+ "matches_gold": true,
+ "gold_decision": "partial",
+ "decision_reasoning": "Partial: cataract sub-limit (4.3) of 40,000 for Smart Health caps a 106,600 admissible amount. Room 3,000/day equals the 1% limit on 3,00,000 so no 4.2 deduction; age 46 so no co-pay.",
+ "notes": "3.2 cataract waiting: first policy start 2022-02-14 (members.json), so about 56 months of cover at admission; not applicable. members.json agrees with the ID card on name, policy, plan, DOB, gender and sum insured; members.json Age 46 = age at admission."
+}

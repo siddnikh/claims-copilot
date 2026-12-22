@@ -1,0 +1,196 @@
+{
+ "claim_id": "CLM005",
+ "policy_number": "STH2402479",
+ "member": {
+  "PolicyNumber": "STH2402479",
+  "Plan": "FAMILY",
+  "MemberName": "Mohan Joshi",
+  "Age": "36",
+  "Gender": "M",
+  "DateOfBirth": "1990-01-26",
+  "SumInsured": "500000",
+  "FirstPolicyStartDate": "2023-11-08"
+ },
+ "files": [
+  {
+   "file": "IMG_8625.jpg",
+   "page": 1,
+   "doc_type": "discharge",
+   "handwritten": false,
+   "language": "en",
+   "summary": "Phone photo (rotated) of Sunrise Multispeciality Hospital discharge summary: Mohan Joshi 36 M, IP361055, 2026-10-04 to 2026-10-07, Pneumonia (J18.9), medical management, Dr. S. Kapoor",
+   "duplicate_of": null,
+   "anomalies": []
+  },
+  {
+   "file": "IMG_8235.jpg",
+   "page": 1,
+   "doc_type": "prescription",
+   "handwritten": true,
+   "language": "en",
+   "summary": "Prescription pad Dr. P. Sinha MBBS, MS, Sunrise Multispeciality Hospital; handwritten: Mohan Joshi, 2026-10-07; Tab Pantoprazole 40 1-0-0 x 7d, Syp Lactulose 15ml HS, Moxifloxacin eye drops 4 times x 2 wk",
+   "duplicate_of": null,
+   "anomalies": []
+  },
+  {
+   "file": "IMG_4207.jpg",
+   "page": 1,
+   "doc_type": "id",
+   "handwritten": false,
+   "language": "en",
+   "summary": "Phone photo (tilted) of member ID card: Mohan Joshi, STH2402479, Starr Family Floater, DOB 1990-01-26, SI Rs 500,000",
+   "duplicate_of": null,
+   "anomalies": []
+  },
+  {
+   "file": "scan_04.pdf",
+   "page": 1,
+   "doc_type": "bill",
+   "handwritten": false,
+   "language": "en",
+   "summary": "Sunrise Multispeciality Hospital, Pune final bill SUN/2026/42934 dated 2026-10-07, Mohan Joshi 36/M, single room Rs 10,800/day x 3, 8 lines, TOTAL 53,200.00",
+   "duplicate_of": null,
+   "anomalies": []
+  }
+ ],
+ "patient_per_document": [
+  {
+   "file": "IMG_8625.jpg",
+   "page": 1,
+   "name": "Mohan Joshi",
+   "age": 36,
+   "gender": "M"
+  },
+  {
+   "file": "IMG_8235.jpg",
+   "page": 1,
+   "name": "Mohan Joshi",
+   "age": null,
+   "gender": null
+  },
+  {
+   "file": "IMG_4207.jpg",
+   "page": 1,
+   "name": "Mohan Joshi",
+   "age": null,
+   "gender": null
+  },
+  {
+   "file": "scan_04.pdf",
+   "page": 1,
+   "name": "Mohan Joshi",
+   "age": 36,
+   "gender": "M"
+  }
+ ],
+ "admission_date": "2026-10-04",
+ "discharge_date": "2026-10-07",
+ "diagnosis": "Pneumonia (J18.9)",
+ "procedure": "Medical management",
+ "room": {
+  "type": "normal",
+  "rate_per_day": 10800,
+  "days": 3
+ },
+ "bill": {
+  "hospital": "Sunrise Multispeciality Hospital, Pune",
+  "bill_number": "SUN/2026/42934",
+  "bill_date": "2026-10-07",
+  "printed_total": 53200,
+  "line_items": [
+   {
+    "description": "Room rent",
+    "category": "room_rent",
+    "qty": 3,
+    "rate": 10800,
+    "amount": 32400,
+    "file": "scan_04.pdf",
+    "page": 1
+   },
+   {
+    "description": "Nursing charges",
+    "category": "nursing",
+    "qty": null,
+    "rate": null,
+    "amount": 2400,
+    "file": "scan_04.pdf",
+    "page": 1
+   },
+   {
+    "description": "Doctor visit charges",
+    "category": "doctor",
+    "qty": null,
+    "rate": null,
+    "amount": 3600,
+    "file": "scan_04.pdf",
+    "page": 1
+   },
+   {
+    "description": "Pharmacy",
+    "category": "pharmacy",
+    "qty": null,
+    "rate": null,
+    "amount": 7700,
+    "file": "scan_04.pdf",
+    "page": 1
+   },
+   {
+    "description": "Diagnostics",
+    "category": "diagnostic",
+    "qty": null,
+    "rate": null,
+    "amount": 2900,
+    "file": "scan_04.pdf",
+    "page": 1
+   },
+   {
+    "description": "Consumables",
+    "category": "consumable",
+    "qty": null,
+    "rate": null,
+    "amount": 1800,
+    "file": "scan_04.pdf",
+    "page": 1
+   },
+   {
+    "description": "Admission kit",
+    "category": "non_payable",
+    "qty": null,
+    "rate": null,
+    "amount": 1200,
+    "file": "scan_04.pdf",
+    "page": 1
+   },
+   {
+    "description": "Attendant charges",
+    "category": "non_payable",
+    "qty": null,
+    "rate": null,
+    "amount": 1200,
+    "file": "scan_04.pdf",
+    "page": 1
+   }
+  ],
+  "line_sum": 53200
+ },
+ "fraud_signals": [],
+ "computation": [
+  "Plan Starr Family Floater: clause 4.1 normal room limit = 6,000/day",
+  "Room charged 10,800/day x 3 days > limit: room rent payable = 6,000 x 3 = 18,000; clause 4.2 proportion = 6,000/10,800 = 0.555556",
+  "Room rent 32,400 -> 18,000 (clause 4.1)",
+  "Nursing charges 2,400 x 6,000/10,800 = 1333.33 -> 1,333 (clause 4.2, rounded half-up per line)",
+  "Doctor visit charges 3,600 x 6,000/10,800 = 2000.00 -> 2,000 (clause 4.2, rounded half-up per line)",
+  "Pharmacy 7,700 -> 7,700 (paid in full)",
+  "Diagnostics 2,900 -> 2,900 (paid in full)",
+  "Consumables 1,800 -> 1,800 (paid in full)",
+  "Admission kit 1,200: non-payable (clause 5.1) -> 0",
+  "Attendant charges 1,200: non-payable (clause 5.1) -> 0",
+  "Admissible after 4.1/4.2/5.1 = 33,733 (non-payables removed: 2,400)",
+  "Payable = 33,733"
+ ],
+ "computed_payable": 33733,
+ "gold_payable": 33733,
+ "matches_gold": true,
+ "decision_reasoning": "Documents consistent. Room 10,800/day over Family Floater 6,000 limit -> 4.1 cap + 4.2 proportion 6,000/10,800 on nursing and doctor; 5.1 non-payables removed -> partial.",
+ "notes": "Bill scan is skewed, so the right-hand amount column sits up to one row higher than its label (Room rent amount is level with the Particulars header); map amounts to labels by row order, which gives line sum 53,200 = printed total. Discharge summary is a phone photo, not a scan. No lab report. Prescription body is handwritten (printed doctor name/hospital header); its drug list is generic and not tied to the diagnosis, so it is weak evidence either way."
+}

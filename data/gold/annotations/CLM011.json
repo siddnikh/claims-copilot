@@ -1,0 +1,232 @@
+{
+ "claim_id": "CLM011",
+ "policy_number": "STH2401776",
+ "member": {
+  "PolicyNumber": "STH2401776",
+  "Plan": "SMART",
+  "MemberName": "Shobha Kulkarni",
+  "Age": "58",
+  "Gender": "F",
+  "DateOfBirth": "1968-04-12",
+  "SumInsured": "1000000",
+  "FirstPolicyStartDate": "2022-11-27"
+ },
+ "files": [
+  {
+   "file": "IMG_8387.jpg",
+   "page": 1,
+   "doc_type": "prescription",
+   "handwritten": true,
+   "language": "en",
+   "summary": "Handwritten Rx on Dr. P. Sinha MBBS, MS letterhead (Sunrise Multispeciality Hospital), Shobha Kulkarni, 2026-10-28: Tab Paracetamol 650 1-1-1 x 5d; Moxifloxacin eye drops 4 times x 2 wk; Tab Ibuprofen 400 SOS.",
+   "duplicate_of": null,
+   "anomalies": [
+    "Moxifloxacin eye drops prescribed after an appendectomy (clinically odd, looks like generator template noise)",
+    "Prescriber Dr. P. Sinha differs from treating doctor Dr. A. Mehta on discharge summary"
+   ]
+  },
+  {
+   "file": "scan_02.pdf",
+   "page": 1,
+   "doc_type": "discharge",
+   "handwritten": false,
+   "language": "en",
+   "summary": "Sunrise Multispeciality Hospital discharge summary: Shobha Kulkarni, 58y F, IP684332, admitted 2026-10-25, discharged 2026-10-28, Acute appendicitis (K35.8), Laparoscopic appendectomy, Dr. A. Mehta.",
+   "duplicate_of": null,
+   "anomalies": []
+  },
+  {
+   "file": "scan_03.pdf",
+   "page": 1,
+   "doc_type": "lab",
+   "handwritten": false,
+   "language": "en",
+   "summary": "Precision Diagnostics Lab, Shobha Kulkarni, collected 2026-10-25: Hb 11.3 g/dL, WBC 5253/cumm, Platelets 167982/cumm, Creatinine 0.62 mg/dL.",
+   "duplicate_of": null,
+   "anomalies": []
+  },
+  {
+   "file": "scan_04.pdf",
+   "page": 1,
+   "doc_type": "bill",
+   "handwritten": false,
+   "language": "en",
+   "summary": "Sunrise Multispeciality Hospital, Pune final bill SUN/2026/81511 dated 2026-10-28, policy STH2401776, single room Rs 10,000/day x 3, total 114,750.00.",
+   "duplicate_of": null,
+   "anomalies": [
+    "'Doctor visit charges' label and amount rendered in italics (font variation seen randomly across the pack; not treated as tamper by gold)"
+   ]
+  },
+  {
+   "file": "IMG_2051.jpg",
+   "page": 1,
+   "doc_type": "id",
+   "handwritten": false,
+   "language": "en",
+   "summary": "Starr Health Insurance member card photo: Shobha Kulkarni, STH2401776, Starr Smart Health, DOB 1968-04-12, sum insured Rs 1,000,000.",
+   "duplicate_of": null,
+   "anomalies": []
+  }
+ ],
+ "patient_per_document": [
+  {
+   "file": "IMG_8387.jpg",
+   "page": 1,
+   "name": "Shobha Kulkarni",
+   "age": null,
+   "gender": null
+  },
+  {
+   "file": "scan_02.pdf",
+   "page": 1,
+   "name": "Shobha Kulkarni",
+   "age": 58,
+   "gender": "F"
+  },
+  {
+   "file": "scan_03.pdf",
+   "page": 1,
+   "name": "Shobha Kulkarni",
+   "age": null,
+   "gender": null
+  },
+  {
+   "file": "scan_04.pdf",
+   "page": 1,
+   "name": "Shobha Kulkarni",
+   "age": 58,
+   "gender": "F"
+  },
+  {
+   "file": "IMG_2051.jpg",
+   "page": 1,
+   "name": "Shobha Kulkarni",
+   "age": null,
+   "gender": null
+  }
+ ],
+ "admission_date": "2026-10-25",
+ "discharge_date": "2026-10-28",
+ "diagnosis": "Acute appendicitis (K35.8)",
+ "procedure": "Laparoscopic appendectomy",
+ "room": {
+  "type": "normal",
+  "rate_per_day": 10000,
+  "days": 3
+ },
+ "bill": {
+  "hospital": "Sunrise Multispeciality Hospital, Pune",
+  "bill_number": "SUN/2026/81511",
+  "bill_date": "2026-10-28",
+  "printed_total": 114750,
+  "line_items": [
+   {
+    "description": "Room rent",
+    "category": "room_rent",
+    "qty": 3,
+    "rate": 10000,
+    "amount": 30000,
+    "file": "scan_04.pdf",
+    "page": 1
+   },
+   {
+    "description": "Nursing charges",
+    "category": "nursing",
+    "qty": null,
+    "rate": null,
+    "amount": 2400,
+    "file": "scan_04.pdf",
+    "page": 1
+   },
+   {
+    "description": "Doctor visit charges",
+    "category": "doctor",
+    "qty": null,
+    "rate": null,
+    "amount": 3600,
+    "file": "scan_04.pdf",
+    "page": 1
+   },
+   {
+    "description": "Surgeon fees",
+    "category": "surgeon",
+    "qty": null,
+    "rate": null,
+    "amount": 45000,
+    "file": "scan_04.pdf",
+    "page": 1
+   },
+   {
+    "description": "Anaesthetist fees",
+    "category": "anaesthetist",
+    "qty": null,
+    "rate": null,
+    "amount": 6000,
+    "file": "scan_04.pdf",
+    "page": 1
+   },
+   {
+    "description": "OT charges",
+    "category": "ot",
+    "qty": null,
+    "rate": null,
+    "amount": 12000,
+    "file": "scan_04.pdf",
+    "page": 1
+   },
+   {
+    "description": "Pharmacy",
+    "category": "pharmacy",
+    "qty": null,
+    "rate": null,
+    "amount": 6100,
+    "file": "scan_04.pdf",
+    "page": 1
+   },
+   {
+    "description": "Diagnostics",
+    "category": "diagnostic",
+    "qty": null,
+    "rate": null,
+    "amount": 6900,
+    "file": "scan_04.pdf",
+    "page": 1
+   },
+   {
+    "description": "Consumables",
+    "category": "consumable",
+    "qty": null,
+    "rate": null,
+    "amount": 2500,
+    "file": "scan_04.pdf",
+    "page": 1
+   },
+   {
+    "description": "Telephone charges",
+    "category": "non_payable",
+    "qty": null,
+    "rate": null,
+    "amount": 250,
+    "file": "scan_04.pdf",
+    "page": 1
+   }
+  ],
+  "line_sum": 114750
+ },
+ "fraud_signals": [],
+ "computation": [
+  "Line items sum to 114,750; printed total 114,750 (matches).",
+  "3.1 initial waiting: first policy start 2022-11-27, admission 2026-10-25 = 1428 days after start (> 30, not applicable).",
+  "4.1 Starr Smart Health normal room limit = 10,000/day (1% of sum insured 1,000,000); charged 10,000/day x 3 day(s).",
+  "5.1 non-payable removed: Telephone charges 250 (total 250).",
+  "Admissible after 4.1/4.2/5.1 = 114,500.",
+  "6.1 no co-pay (Smart Health co-pay only at age >= 61; age at admission 58).",
+  "Payable = 114,500."
+ ],
+ "computed_payable": 114500,
+ "gold_payable": 114500,
+ "matches_gold": true,
+ "gold_decision": "approve",
+ "decision_reasoning": "Approve: room rent 10,000/day equals the Smart Health normal-room limit (1% of 10,00,000), so no proportionate deduction; only the 250 telephone charge is removed under 5.1. Gold treats a small non-payable-only deduction as 'approve' (payable 114,500 of 114,750 billed, 99.8%).",
+ "notes": "Gold reason 'Payable as per policy' with clause 5.1 only. Approve despite payable < billed, which shows the approve/partial boundary is not 'payable == billed'. members.json agrees with the ID card on name, policy, plan, DOB, gender and sum insured; members.json Age 58 = age at admission."
+}

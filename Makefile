@@ -1,0 +1,52 @@
+# Starr Claims Copilot: the single entry point. Run `make help`.
+.DEFAULT_GOAL := help
+.PHONY: help setup dev db db-reset studio data test lint check build deploy clean
+
+help: ## Show this help
+	@echo "Usage: make <target>"
+	@echo ""
+	@grep -hE '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | sort | \
+		awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-12s\033[0m %s\n", $$1, $$2}'
+
+setup: ## Install deps, create .env, start Postgres, migrate (run once after clone)
+	bun install
+	cp -n .env.example .env || true
+	$(MAKE) db
+
+dev: ## Start Postgres and the Next.js dev server (jobs run in-process locally)
+	docker compose up -d --wait db
+	bun run dev
+
+db: ## Start local Postgres and apply migrations
+	docker compose up -d --wait db
+	bunx prisma migrate dev
+	bunx prisma generate
+
+db-reset: ## Drop and recreate the LOCAL database (asks for confirmation)
+	bunx prisma migrate reset
+
+studio: ## Browse the local database in Prisma Studio
+	bunx prisma studio
+
+data: ## Download the claims pack (60 claims) into data/pack (gitignored)
+	mkdir -p data/pack
+	curl -sSL -o data/pack/pack.zip "https://d2ufls9ug2ki79.cloudfront.net/uploaded/1797832538736-starr_claims_v1.zip"
+	cd data/pack && unzip -q -o pack.zip
+
+test: ## Run unit tests
+	bun test src
+
+lint: ## Lint and typecheck
+	bun run lint
+	bunx tsc --noEmit
+
+check: lint test ## Lint + typecheck + tests: the pre-PR gate
+
+build: ## Production build
+	bun run build
+
+deploy: ## Deploy to Vercel (Mumbai, bom1) as production
+	bunx vercel --prod
+
+clean: ## Remove build output and dependencies
+	rm -rf .next node_modules

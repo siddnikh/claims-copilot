@@ -1,0 +1,228 @@
+{
+ "claim_id": "CLM019",
+ "policy_number": "STH2401591",
+ "member": {
+  "PolicyNumber": "STH2401591",
+  "Plan": "FAMILY",
+  "MemberName": "Anita Joshi",
+  "Age": "50",
+  "Gender": "F",
+  "DateOfBirth": "1976-11-08",
+  "SumInsured": "1000000",
+  "FirstPolicyStartDate": "2022-05-15"
+ },
+ "files": [
+  {
+   "file": "IMG_4928.jpg",
+   "page": 1,
+   "doc_type": "prescription",
+   "handwritten": true,
+   "language": "en",
+   "summary": "Handwritten Rx, Dr. K. Raman MBBS, MS, Sunrise Multispeciality Hospital, Anita Joshi, 2026-11-17: Tab Pantoprazole 40 1-0-0 x 7d; Tab Ibuprofen 400 SOS; Cap Amoxiclav 625 1-0-1 x 5d.",
+   "duplicate_of": null,
+   "anomalies": []
+  },
+  {
+   "file": "IMG_8427.jpg",
+   "page": 1,
+   "doc_type": "id",
+   "handwritten": false,
+   "language": "en",
+   "summary": "Member card photo: Anita Joshi, STH2401591, Starr Family Floater, DOB 1976-11-08, sum insured Rs 1,000,000.",
+   "duplicate_of": null,
+   "anomalies": []
+  },
+  {
+   "file": "scan_03.pdf",
+   "page": 1,
+   "doc_type": "bill",
+   "handwritten": false,
+   "language": "en",
+   "summary": "Sunrise Multispeciality Hospital, Pune final bill SUN/2026/96594 dated 2026-11-17, single room Rs 10,800/day x 2, total 45,150.00.",
+   "duplicate_of": null,
+   "anomalies": []
+  },
+  {
+   "file": "scan_04.pdf",
+   "page": 1,
+   "doc_type": "bill",
+   "handwritten": false,
+   "language": "en",
+   "summary": "Exact duplicate of scan_03.pdf: same bill number SUN/2026/96594, same lines and total; renders pixel-identical at 100 dpi (files differ only in PDF bytes/metadata).",
+   "duplicate_of": "scan_03.pdf#1",
+   "anomalies": [
+    "Duplicate page of the same bill"
+   ]
+  },
+  {
+   "file": "scan_05.pdf",
+   "page": 1,
+   "doc_type": "lab",
+   "handwritten": false,
+   "language": "en",
+   "summary": "Precision Diagnostics Lab, Anita Joshi, collected 2026-11-15: Hb 10.9, WBC 9458, Platelets 246081, Creatinine 1.39.",
+   "duplicate_of": null,
+   "anomalies": []
+  },
+  {
+   "file": "IMG_5247.jpg",
+   "page": 1,
+   "doc_type": "discharge",
+   "handwritten": false,
+   "language": "en",
+   "summary": "Sunrise discharge summary photo: Anita Joshi, 50y F, IP163144, 2026-11-15 to 2026-11-17, Pneumonia (J18.9), Medical management, Dr. K. Raman.",
+   "duplicate_of": null,
+   "anomalies": []
+  }
+ ],
+ "patient_per_document": [
+  {
+   "file": "IMG_4928.jpg",
+   "page": 1,
+   "name": "Anita Joshi",
+   "age": null,
+   "gender": null
+  },
+  {
+   "file": "IMG_8427.jpg",
+   "page": 1,
+   "name": "Anita Joshi",
+   "age": null,
+   "gender": null
+  },
+  {
+   "file": "scan_03.pdf",
+   "page": 1,
+   "name": "Anita Joshi",
+   "age": 50,
+   "gender": "F"
+  },
+  {
+   "file": "scan_04.pdf",
+   "page": 1,
+   "name": "Anita Joshi",
+   "age": 50,
+   "gender": "F"
+  },
+  {
+   "file": "scan_05.pdf",
+   "page": 1,
+   "name": "Anita Joshi",
+   "age": null,
+   "gender": null
+  },
+  {
+   "file": "IMG_5247.jpg",
+   "page": 1,
+   "name": "Anita Joshi",
+   "age": 50,
+   "gender": "F"
+  }
+ ],
+ "admission_date": "2026-11-15",
+ "discharge_date": "2026-11-17",
+ "diagnosis": "Pneumonia (J18.9)",
+ "procedure": "Medical management",
+ "room": {
+  "type": "normal",
+  "rate_per_day": 10800,
+  "days": 2
+ },
+ "bill": {
+  "hospital": "Sunrise Multispeciality Hospital, Pune",
+  "bill_number": "SUN/2026/96594",
+  "bill_date": "2026-11-17",
+  "printed_total": 45150,
+  "line_items": [
+   {
+    "description": "Room rent",
+    "category": "room_rent",
+    "qty": 2,
+    "rate": 10800,
+    "amount": 21600,
+    "file": "scan_03.pdf",
+    "page": 1
+   },
+   {
+    "description": "Nursing charges",
+    "category": "nursing",
+    "qty": null,
+    "rate": null,
+    "amount": 1600,
+    "file": "scan_03.pdf",
+    "page": 1
+   },
+   {
+    "description": "Doctor visit charges",
+    "category": "doctor",
+    "qty": null,
+    "rate": null,
+    "amount": 2400,
+    "file": "scan_03.pdf",
+    "page": 1
+   },
+   {
+    "description": "Pharmacy",
+    "category": "pharmacy",
+    "qty": null,
+    "rate": null,
+    "amount": 8400,
+    "file": "scan_03.pdf",
+    "page": 1
+   },
+   {
+    "description": "Diagnostics",
+    "category": "diagnostic",
+    "qty": null,
+    "rate": null,
+    "amount": 6800,
+    "file": "scan_03.pdf",
+    "page": 1
+   },
+   {
+    "description": "Consumables",
+    "category": "consumable",
+    "qty": null,
+    "rate": null,
+    "amount": 4100,
+    "file": "scan_03.pdf",
+    "page": 1
+   },
+   {
+    "description": "Documentation charges",
+    "category": "non_payable",
+    "qty": null,
+    "rate": null,
+    "amount": 250,
+    "file": "scan_03.pdf",
+    "page": 1
+   }
+  ],
+  "line_sum": 45150
+ },
+ "fraud_signals": [
+  {
+   "type": "duplicate_bill",
+   "evidence": "scan_04.pdf is the same bill SUN/2026/96594 as scan_03.pdf (pixel-identical render). Gold counts it once (total_billed 45,150, not 90,300) and does NOT raise a query: an identical re-submitted page of the same bill is deduplicated, not treated as 7.4 fraud."
+  }
+ ],
+ "computation": [
+  "Line items sum to 45,150; printed total 45,150 (matches).",
+  "3.1 initial waiting: first policy start 2022-05-15, admission 2026-11-15 = 1645 days after start (> 30, not applicable).",
+  "4.1 Starr Family Floater normal room limit = 6,000/day (fixed plan limit); charged 10,800/day x 2 day(s).",
+  "4.2 room rent above limit: proportion = 6,000/10,800 = 0.555556, applied to nursing, doctor visit, surgeon, anaesthetist and OT; each line rounded half-up to the rupee.",
+  "  Room rent 21,600 -> 6,000 x 2 = 12,000",
+  "  Nursing charges 1,600 x 0.555556 = 888.89 -> 889",
+  "  Doctor visit charges 2,400 x 0.555556 = 1333.33 -> 1,333",
+  "5.1 non-payable removed: Documentation charges 250 (total 250).",
+  "Admissible after 4.1/4.2/5.1 = 33,522.",
+  "6.1 no co-pay (Family Floater has no co-pay).",
+  "Payable = 33,522."
+ ],
+ "computed_payable": 33522,
+ "gold_payable": 33522,
+ "matches_gold": true,
+ "gold_decision": "partial",
+ "decision_reasoning": "Partial: Family Floater normal-room limit 6,000/day vs 10,800 charged, so room capped at 12,000 and nursing/doctor paid at 6,000/10,800 (4.1, 4.2); documentation 250 removed (5.1). Duplicate bill page deduplicated, no query.",
+ "notes": "Pins rounding as round-half-up per line, not ceiling: 1,333.33 -> 1,333 (ceil would give 1,334 and total 33,523). members.json agrees with the ID card on name, policy, plan, DOB, gender and sum insured; members.json Age 50 = age at admission."
+}

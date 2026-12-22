@@ -1,0 +1,22 @@
+# Frontend
+
+## Stack
+- Next.js 16 App Router, React 19, TypeScript.
+- Tailwind CSS v4 and shadcn components (`src/components/ui`, Base UI primitives).
+- Read `node_modules/next/dist/docs/` before using Next APIs: this Next version differs from older training data (e.g. `RouteContext`, `LayoutProps` globals and async `params`).
+
+## Structure
+- `src/app/page.tsx`: overview page (what the system does).
+- `src/app/api/`: route handlers (eval hook, job runner).
+- Planned: `src/app/claims/` (queue), `src/app/claims/[id]/` (claim view), `src/app/metrics/` (turnaround).
+- Frontend API callers go in `src/api/<area>.ts` (e.g. `src/api/claims.ts`), one function per call.
+
+## Conventions
+- Server Components read from the database through `src/lib`; client components call `src/api/*`.
+- Money is integer paise; format with `formatInr` from `src/lib/money.ts`.
+- Shared helpers go in `src/lib/utils.ts` or a topical `src/lib/*.ts`.
+
+## Key screens (planned)
+- Queue: claims with status, progress, decision, payable, fraud flags, age.
+- Claim view: pages with their classification, extracted fields linked to source pages, line-by-line adjudication with clauses, fraud evidence, approve or override with a reason, audit trail.
+- Metrics: turnaround per stage, override rate.

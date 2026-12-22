@@ -1,0 +1,206 @@
+{
+ "claim_id": "CLM010",
+ "policy_number": "STH2402960",
+ "member": {
+  "PolicyNumber": "STH2402960",
+  "Plan": "FAMILY",
+  "MemberName": "Anita Das",
+  "Age": "39",
+  "Gender": "F",
+  "DateOfBirth": "1987-01-14",
+  "SumInsured": "300000",
+  "FirstPolicyStartDate": "2026-08-02"
+ },
+ "files": [
+  {
+   "file": "IMG_3977.jpg",
+   "page": 1,
+   "doc_type": "discharge",
+   "handwritten": false,
+   "language": "en",
+   "summary": "Phone photo (rotated) of Shree Sai Nursing Home discharge summary: Anita Das 39 F, IP676814, 2026-10-14 to 2026-10-18, Typhoid fever (A01.0), medical management, Dr. P. Sinha",
+   "duplicate_of": null,
+   "anomalies": []
+  },
+  {
+   "file": "IMG_8420.jpg",
+   "page": 1,
+   "doc_type": "prescription",
+   "handwritten": true,
+   "language": "en",
+   "summary": "Prescription pad Dr. K. Raman MBBS, MS, Shree Sai Nursing Home; handwritten: Anita Das, 2026-10-18; Tab Ibuprofen 400 SOS, Moxifloxacin eye drops 4 times x 2 wk, Cap Amoxiclav 625 1-0-1 x 5d",
+   "duplicate_of": null,
+   "anomalies": []
+  },
+  {
+   "file": "IMG_9203.jpg",
+   "page": 1,
+   "doc_type": "id",
+   "handwritten": false,
+   "language": "en",
+   "summary": "Phone photo (tilted) of member ID card: Anita Das, STH2402960, Starr Family Floater, DOB 1987-01-14, SI Rs 300,000",
+   "duplicate_of": null,
+   "anomalies": []
+  },
+  {
+   "file": "scan_04.pdf",
+   "page": 1,
+   "doc_type": "bill",
+   "handwritten": false,
+   "language": "en",
+   "summary": "Shree Sai Nursing Home, Nagpur final bill SHR/2026/11443 dated 2026-10-18, Anita Das 39/F, single room Rs 10,800/day x 4, 9 lines, TOTAL 68,100.00",
+   "duplicate_of": null,
+   "anomalies": []
+  }
+ ],
+ "patient_per_document": [
+  {
+   "file": "IMG_3977.jpg",
+   "page": 1,
+   "name": "Anita Das",
+   "age": 39,
+   "gender": "F"
+  },
+  {
+   "file": "IMG_8420.jpg",
+   "page": 1,
+   "name": "Anita Das",
+   "age": null,
+   "gender": null
+  },
+  {
+   "file": "IMG_9203.jpg",
+   "page": 1,
+   "name": "Anita Das",
+   "age": null,
+   "gender": null
+  },
+  {
+   "file": "scan_04.pdf",
+   "page": 1,
+   "name": "Anita Das",
+   "age": 39,
+   "gender": "F"
+  }
+ ],
+ "admission_date": "2026-10-14",
+ "discharge_date": "2026-10-18",
+ "diagnosis": "Typhoid fever (A01.0)",
+ "procedure": "Medical management",
+ "room": {
+  "type": "normal",
+  "rate_per_day": 10800,
+  "days": 4
+ },
+ "bill": {
+  "hospital": "Shree Sai Nursing Home, Nagpur",
+  "bill_number": "SHR/2026/11443",
+  "bill_date": "2026-10-18",
+  "printed_total": 68100,
+  "line_items": [
+   {
+    "description": "Room rent",
+    "category": "room_rent",
+    "qty": 4,
+    "rate": 10800,
+    "amount": 43200,
+    "file": "scan_04.pdf",
+    "page": 1
+   },
+   {
+    "description": "Nursing charges",
+    "category": "nursing",
+    "qty": null,
+    "rate": null,
+    "amount": 3200,
+    "file": "scan_04.pdf",
+    "page": 1
+   },
+   {
+    "description": "Doctor visit charges",
+    "category": "doctor",
+    "qty": null,
+    "rate": null,
+    "amount": 4800,
+    "file": "scan_04.pdf",
+    "page": 1
+   },
+   {
+    "description": "Pharmacy",
+    "category": "pharmacy",
+    "qty": null,
+    "rate": null,
+    "amount": 7000,
+    "file": "scan_04.pdf",
+    "page": 1
+   },
+   {
+    "description": "Diagnostics",
+    "category": "diagnostic",
+    "qty": null,
+    "rate": null,
+    "amount": 4600,
+    "file": "scan_04.pdf",
+    "page": 1
+   },
+   {
+    "description": "Consumables",
+    "category": "consumable",
+    "qty": null,
+    "rate": null,
+    "amount": 4100,
+    "file": "scan_04.pdf",
+    "page": 1
+   },
+   {
+    "description": "Diet charges for attendant",
+    "category": "non_payable",
+    "qty": null,
+    "rate": null,
+    "amount": 400,
+    "file": "scan_04.pdf",
+    "page": 1
+   },
+   {
+    "description": "Toiletries",
+    "category": "non_payable",
+    "qty": null,
+    "rate": null,
+    "amount": 400,
+    "file": "scan_04.pdf",
+    "page": 1
+   },
+   {
+    "description": "Telephone charges",
+    "category": "non_payable",
+    "qty": null,
+    "rate": null,
+    "amount": 400,
+    "file": "scan_04.pdf",
+    "page": 1
+   }
+  ],
+  "line_sum": 68100
+ },
+ "fraud_signals": [],
+ "computation": [
+  "Plan Starr Family Floater: clause 4.1 normal room limit = 6,000/day",
+  "Room charged 10,800/day x 4 days > limit: room rent payable = 6,000 x 4 = 24,000; clause 4.2 proportion = 6,000/10,800 = 0.555556",
+  "Room rent 43,200 -> 24,000 (clause 4.1)",
+  "Nursing charges 3,200 x 6,000/10,800 = 1777.78 -> 1,778 (clause 4.2, rounded half-up per line)",
+  "Doctor visit charges 4,800 x 6,000/10,800 = 2666.67 -> 2,667 (clause 4.2, rounded half-up per line)",
+  "Pharmacy 7,000 -> 7,000 (paid in full)",
+  "Diagnostics 4,600 -> 4,600 (paid in full)",
+  "Consumables 4,100 -> 4,100 (paid in full)",
+  "Diet charges for attendant 400: non-payable (clause 5.1) -> 0",
+  "Toiletries 400: non-payable (clause 5.1) -> 0",
+  "Telephone charges 400: non-payable (clause 5.1) -> 0",
+  "Admissible after 4.1/4.2/5.1 = 44,145 (non-payables removed: 1,200)",
+  "Payable = 44,145"
+ ],
+ "computed_payable": 44145,
+ "gold_payable": 44145,
+ "matches_gold": true,
+ "decision_reasoning": "Documents consistent. Room 10,800 over Family Floater 6,000 limit -> 4.1 cap + 4.2 proportion 5/9; 5.1 non-payables removed -> partial.",
+ "notes": "KEY ROUNDING PROOF: exact proportionate sum is 44,144.44 (rounding the final gives 44,144) but gold is 44,145, which is reproduced only by rounding each reduced line half-up: nursing 1,777.78 -> 1,778, doctor 2,666.67 -> 2,667. Bill scan is skewed so amounts sit about half a row above their labels; row-order mapping reconciles to 68,100. No lab report. Prescription body is handwritten (printed doctor name/hospital header); its drug list is generic and not tied to the diagnosis, so it is weak evidence either way."
+}

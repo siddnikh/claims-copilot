@@ -1,0 +1,220 @@
+{
+ "claim_id": "CLM007",
+ "policy_number": "STH2401221",
+ "member": {
+  "PolicyNumber": "STH2401221",
+  "Plan": "FAMILY",
+  "MemberName": "Naveen Iyer",
+  "Age": "56",
+  "Gender": "M",
+  "DateOfBirth": "1970-06-13",
+  "SumInsured": "300000",
+  "FirstPolicyStartDate": "2024-05-31"
+ },
+ "files": [
+  {
+   "file": "scan_01.pdf",
+   "page": 1,
+   "doc_type": "bill",
+   "handwritten": false,
+   "language": "en",
+   "summary": "Apollo Lite Clinic, Chennai final bill APO/2026/65010 dated 2026-10-20, Naveen Iyer 56/M, ICU Rs 8,400/day x 6, 8 lines, TOTAL 84,900.00",
+   "duplicate_of": null,
+   "anomalies": []
+  },
+  {
+   "file": "scan_02.pdf",
+   "page": 1,
+   "doc_type": "bill",
+   "handwritten": false,
+   "language": "en",
+   "summary": "Exact duplicate scan of the same bill APO/2026/65010 (identical image content; only PDF bytes differ)",
+   "duplicate_of": "scan_01.pdf#1",
+   "anomalies": [
+    "Duplicate page of the same bill (same bill number, same amounts)"
+   ]
+  },
+  {
+   "file": "IMG_7425.jpg",
+   "page": 1,
+   "doc_type": "prescription",
+   "handwritten": true,
+   "language": "en",
+   "summary": "Prescription pad Dr. A. Mehta MBBS, MS, Apollo Lite Clinic; handwritten: Naveen Iyer, 2026-10-20; Syp Lactulose 15ml HS, Cap Amoxiclav 625 1-0-1 x 5d, Moxifloxacin eye drops 4 times x 2 wk",
+   "duplicate_of": null,
+   "anomalies": []
+  },
+  {
+   "file": "IMG_9146.jpg",
+   "page": 1,
+   "doc_type": "id",
+   "handwritten": false,
+   "language": "en",
+   "summary": "Phone photo of member ID card: Naveen Iyer, STH2401221, Starr Family Floater, DOB 1970-06-13, SI Rs 300,000",
+   "duplicate_of": null,
+   "anomalies": []
+  },
+  {
+   "file": "scan_05.pdf",
+   "page": 1,
+   "doc_type": "discharge",
+   "handwritten": false,
+   "language": "en",
+   "summary": "Apollo Lite Clinic discharge summary: Naveen Iyer 56 M, IP548552, 2026-10-14 to 2026-10-20, Pneumonia (J18.9), medical management, Dr. S. Kapoor",
+   "duplicate_of": null,
+   "anomalies": []
+  }
+ ],
+ "patient_per_document": [
+  {
+   "file": "scan_01.pdf",
+   "page": 1,
+   "name": "Naveen Iyer",
+   "age": 56,
+   "gender": "M"
+  },
+  {
+   "file": "scan_02.pdf",
+   "page": 1,
+   "name": "Naveen Iyer",
+   "age": 56,
+   "gender": "M"
+  },
+  {
+   "file": "IMG_7425.jpg",
+   "page": 1,
+   "name": "Naveen Iyer",
+   "age": null,
+   "gender": null
+  },
+  {
+   "file": "IMG_9146.jpg",
+   "page": 1,
+   "name": "Naveen Iyer",
+   "age": null,
+   "gender": null
+  },
+  {
+   "file": "scan_05.pdf",
+   "page": 1,
+   "name": "Naveen Iyer",
+   "age": 56,
+   "gender": "M"
+  }
+ ],
+ "admission_date": "2026-10-14",
+ "discharge_date": "2026-10-20",
+ "diagnosis": "Pneumonia (J18.9)",
+ "procedure": "Medical management",
+ "room": {
+  "type": "icu",
+  "rate_per_day": 8400,
+  "days": 6
+ },
+ "bill": {
+  "hospital": "Apollo Lite Clinic, Chennai",
+  "bill_number": "APO/2026/65010",
+  "bill_date": "2026-10-20",
+  "printed_total": 84900,
+  "line_items": [
+   {
+    "description": "Room rent",
+    "category": "room_rent",
+    "qty": 6,
+    "rate": 8400,
+    "amount": 50400,
+    "file": "scan_01.pdf",
+    "page": 1
+   },
+   {
+    "description": "Nursing charges",
+    "category": "nursing",
+    "qty": null,
+    "rate": null,
+    "amount": 4800,
+    "file": "scan_01.pdf",
+    "page": 1
+   },
+   {
+    "description": "Doctor visit charges",
+    "category": "doctor",
+    "qty": null,
+    "rate": null,
+    "amount": 7200,
+    "file": "scan_01.pdf",
+    "page": 1
+   },
+   {
+    "description": "Pharmacy",
+    "category": "pharmacy",
+    "qty": null,
+    "rate": null,
+    "amount": 11100,
+    "file": "scan_01.pdf",
+    "page": 1
+   },
+   {
+    "description": "Diagnostics",
+    "category": "diagnostic",
+    "qty": null,
+    "rate": null,
+    "amount": 6400,
+    "file": "scan_01.pdf",
+    "page": 1
+   },
+   {
+    "description": "Consumables",
+    "category": "consumable",
+    "qty": null,
+    "rate": null,
+    "amount": 4000,
+    "file": "scan_01.pdf",
+    "page": 1
+   },
+   {
+    "description": "Toiletries",
+    "category": "non_payable",
+    "qty": null,
+    "rate": null,
+    "amount": 400,
+    "file": "scan_01.pdf",
+    "page": 1
+   },
+   {
+    "description": "Diet charges for attendant",
+    "category": "non_payable",
+    "qty": null,
+    "rate": null,
+    "amount": 600,
+    "file": "scan_01.pdf",
+    "page": 1
+   }
+  ],
+  "line_sum": 84900
+ },
+ "fraud_signals": [
+  {
+   "type": "duplicate_bill",
+   "evidence": "scan_02.pdf is the same bill APO/2026/65010 as scan_01.pdf, identical content. Gold does NOT treat this as fraud: bill counted once, decision approve. Same-bill duplicate pages = dedupe, not query."
+  }
+ ],
+ "computation": [
+  "Plan Starr Family Floater: clause 4.1 icu room limit = 12,000/day",
+  "Room charged 8,400/day <= limit 12,000: no room cap, no proportionate deduction",
+  "Room rent 50,400 -> 50,400 (paid in full)",
+  "Nursing charges 4,800 -> 4,800 (paid in full)",
+  "Doctor visit charges 7,200 -> 7,200 (paid in full)",
+  "Pharmacy 11,100 -> 11,100 (paid in full)",
+  "Diagnostics 6,400 -> 6,400 (paid in full)",
+  "Consumables 4,000 -> 4,000 (paid in full)",
+  "Toiletries 400: non-payable (clause 5.1) -> 0",
+  "Diet charges for attendant 600: non-payable (clause 5.1) -> 0",
+  "Admissible after 4.1/4.2/5.1 = 83,900 (non-payables removed: 1,000)",
+  "Payable = 83,900"
+ ],
+ "computed_payable": 83900,
+ "gold_payable": 83900,
+ "matches_gold": true,
+ "decision_reasoning": "Same bill submitted twice; counted once (gold total_billed 84,900, not 169,800). ICU 8,400 under Family Floater ICU limit 12,000; non-payables 1,000 (1.2%) removed -> approve. A plain duplicated page of the same bill does not trigger 7.4 query in gold.",
+ "notes": "No lab report. Prescription body is handwritten (printed doctor name/hospital header); its drug list is generic and not tied to the diagnosis, so it is weak evidence either way."
+}

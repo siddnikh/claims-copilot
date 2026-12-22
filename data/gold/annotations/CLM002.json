@@ -1,0 +1,225 @@
+{
+ "claim_id": "CLM002",
+ "policy_number": "STH2401147",
+ "member": {
+  "PolicyNumber": "STH2401147",
+  "Plan": "SMART",
+  "MemberName": "Dinesh Naidu",
+  "Age": "41",
+  "Gender": "M",
+  "DateOfBirth": "1985-12-10",
+  "SumInsured": "300000",
+  "FirstPolicyStartDate": "2022-06-07"
+ },
+ "files": [
+  {
+   "file": "scan_01.pdf",
+   "page": 1,
+   "doc_type": "lab",
+   "handwritten": false,
+   "language": "en",
+   "summary": "Precision Diagnostics Lab report, Dinesh Naidu, collected 2026-10-02: Hb 11.8 g/dL, WBC 7658/cumm, platelets 271920/cumm, creatinine 1.27 mg/dL",
+   "duplicate_of": null,
+   "anomalies": []
+  },
+  {
+   "file": "IMG_2771.jpg",
+   "page": 1,
+   "doc_type": "id",
+   "handwritten": false,
+   "language": "en",
+   "summary": "Phone photo of member ID card: Dinesh Naidu, STH2401147, Starr Smart Health, DOB 1985-12-10, SI Rs 300,000",
+   "duplicate_of": null,
+   "anomalies": []
+  },
+  {
+   "file": "scan_03.pdf",
+   "page": 1,
+   "doc_type": "discharge",
+   "handwritten": false,
+   "language": "en",
+   "summary": "Sunrise Multispeciality Hospital discharge summary: Dinesh Naidu 41 M, IP951972, 2026-10-02 to 2026-10-04, Pneumonia (J18.9), medical management, Dr. P. Sinha",
+   "duplicate_of": null,
+   "anomalies": []
+  },
+  {
+   "file": "scan_04.pdf",
+   "page": 1,
+   "doc_type": "bill",
+   "handwritten": false,
+   "language": "en",
+   "summary": "Sunrise Multispeciality Hospital, Pune final bill SUN/2026/52229 dated 2026-10-04, Dinesh Naidu 41/M, ICU Rs 5,400/day x 2, 9 lines, TOTAL 32,900.00",
+   "duplicate_of": null,
+   "anomalies": []
+  },
+  {
+   "file": "IMG_3993.jpg",
+   "page": 1,
+   "doc_type": "prescription",
+   "handwritten": true,
+   "language": "en",
+   "summary": "Prescription pad Dr. A. Mehta MBBS, MS, Sunrise Multispeciality Hospital; handwritten: Dinesh Naidu, 2026-10-04; Moxifloxacin eye drops 4 times x 2 wk, Tab Pantoprazole 40 1-0-0 x 7d, Tab Paracetamol 650 1-1-1 x 5d",
+   "duplicate_of": null,
+   "anomalies": [
+    "Eye drops prescribed for a pneumonia admission (generic template drug list)"
+   ]
+  }
+ ],
+ "patient_per_document": [
+  {
+   "file": "scan_01.pdf",
+   "page": 1,
+   "name": "Dinesh Naidu",
+   "age": null,
+   "gender": null
+  },
+  {
+   "file": "IMG_2771.jpg",
+   "page": 1,
+   "name": "Dinesh Naidu",
+   "age": null,
+   "gender": null
+  },
+  {
+   "file": "scan_03.pdf",
+   "page": 1,
+   "name": "Dinesh Naidu",
+   "age": 41,
+   "gender": "M"
+  },
+  {
+   "file": "scan_04.pdf",
+   "page": 1,
+   "name": "Dinesh Naidu",
+   "age": 41,
+   "gender": "M"
+  },
+  {
+   "file": "IMG_3993.jpg",
+   "page": 1,
+   "name": "Dinesh Naidu",
+   "age": null,
+   "gender": null
+  }
+ ],
+ "admission_date": "2026-10-02",
+ "discharge_date": "2026-10-04",
+ "diagnosis": "Pneumonia (J18.9)",
+ "procedure": "Medical management",
+ "room": {
+  "type": "icu",
+  "rate_per_day": 5400,
+  "days": 2
+ },
+ "bill": {
+  "hospital": "Sunrise Multispeciality Hospital, Pune",
+  "bill_number": "SUN/2026/52229",
+  "bill_date": "2026-10-04",
+  "printed_total": 32900,
+  "line_items": [
+   {
+    "description": "Room rent",
+    "category": "room_rent",
+    "qty": 2,
+    "rate": 5400,
+    "amount": 10800,
+    "file": "scan_04.pdf",
+    "page": 1
+   },
+   {
+    "description": "Nursing charges",
+    "category": "nursing",
+    "qty": null,
+    "rate": null,
+    "amount": 1600,
+    "file": "scan_04.pdf",
+    "page": 1
+   },
+   {
+    "description": "Doctor visit charges",
+    "category": "doctor",
+    "qty": null,
+    "rate": null,
+    "amount": 2400,
+    "file": "scan_04.pdf",
+    "page": 1
+   },
+   {
+    "description": "Pharmacy",
+    "category": "pharmacy",
+    "qty": null,
+    "rate": null,
+    "amount": 4500,
+    "file": "scan_04.pdf",
+    "page": 1
+   },
+   {
+    "description": "Diagnostics",
+    "category": "diagnostic",
+    "qty": null,
+    "rate": null,
+    "amount": 7000,
+    "file": "scan_04.pdf",
+    "page": 1
+   },
+   {
+    "description": "Consumables",
+    "category": "consumable",
+    "qty": null,
+    "rate": null,
+    "amount": 3600,
+    "file": "scan_04.pdf",
+    "page": 1
+   },
+   {
+    "description": "Toiletries",
+    "category": "non_payable",
+    "qty": null,
+    "rate": null,
+    "amount": 1200,
+    "file": "scan_04.pdf",
+    "page": 1
+   },
+   {
+    "description": "Diet charges for attendant",
+    "category": "non_payable",
+    "qty": null,
+    "rate": null,
+    "amount": 1200,
+    "file": "scan_04.pdf",
+    "page": 1
+   },
+   {
+    "description": "Attendant charges",
+    "category": "non_payable",
+    "qty": null,
+    "rate": null,
+    "amount": 600,
+    "file": "scan_04.pdf",
+    "page": 1
+   }
+  ],
+  "line_sum": 32900
+ },
+ "fraud_signals": [],
+ "computation": [
+  "Plan Starr Smart Health, SI 300,000: clause 4.1 icu room limit = 2% x 300,000 = 6,000/day",
+  "Room charged 5,400/day <= limit 6,000: no room cap, no proportionate deduction",
+  "Room rent 10,800 -> 10,800 (paid in full)",
+  "Nursing charges 1,600 -> 1,600 (paid in full)",
+  "Doctor visit charges 2,400 -> 2,400 (paid in full)",
+  "Pharmacy 4,500 -> 4,500 (paid in full)",
+  "Diagnostics 7,000 -> 7,000 (paid in full)",
+  "Consumables 3,600 -> 3,600 (paid in full)",
+  "Toiletries 1,200: non-payable (clause 5.1) -> 0",
+  "Diet charges for attendant 1,200: non-payable (clause 5.1) -> 0",
+  "Attendant charges 600: non-payable (clause 5.1) -> 0",
+  "Admissible after 4.1/4.2/5.1 = 29,900 (non-payables removed: 3,000)",
+  "Payable = 29,900"
+ ],
+ "computed_payable": 29900,
+ "gold_payable": 29900,
+ "matches_gold": true,
+ "decision_reasoning": "Documents consistent. ICU 5,400/day is under the Smart ICU limit (2% x 3,00,000 = 6,000), so no 4.2. Non-payables 3,000 (9.1% of billed) removed -> 29,900. Gold = partial even though only 5.1 applied: the non-payable deduction here is large enough to cross the approve/partial boundary (contrast CLM001/004/006/007/017, deductions 250-2,050, all approve).",
+ "notes": "Age: bill and discharge say 41, but DOB 1985-12-10 gives exact age 40 on 2026-10-02; the core system (members.json Age) also says 41, so both documents and core system use calendar-year difference (2026-1985). Not a fraud signal in gold. Irrelevant to co-pay here (<61). Prescription body is handwritten (printed doctor name/hospital header); its drug list is generic and not tied to the diagnosis, so it is weak evidence either way."
+}

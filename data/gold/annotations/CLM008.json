@@ -1,0 +1,203 @@
+{
+ "claim_id": "CLM008",
+ "policy_number": "STH2402072",
+ "member": {
+  "PolicyNumber": "STH2402072",
+  "Plan": "SMART",
+  "MemberName": "Arvind Rao",
+  "Age": "35",
+  "Gender": "M",
+  "DateOfBirth": "1991-05-16",
+  "SumInsured": "500000",
+  "FirstPolicyStartDate": "2023-07-15"
+ },
+ "files": [
+  {
+   "file": "IMG_6120.jpg",
+   "page": 1,
+   "doc_type": "id",
+   "handwritten": false,
+   "language": "en",
+   "summary": "Phone photo of member ID card: Arvind Rao, STH2402072, Starr Smart Health, DOB 1991-05-16, SI Rs 500,000",
+   "duplicate_of": null,
+   "anomalies": []
+  },
+  {
+   "file": "scan_02.pdf",
+   "page": 1,
+   "doc_type": "discharge",
+   "handwritten": false,
+   "language": "en",
+   "summary": "Apollo Lite Clinic discharge summary: Arvind Rao 35 M, IP168532, 2026-11-17 to 2026-11-22, Dengue fever (A90), medical management, Dr. K. Raman",
+   "duplicate_of": null,
+   "anomalies": []
+  },
+  {
+   "file": "IMG_9360.jpg",
+   "page": 1,
+   "doc_type": "prescription",
+   "handwritten": true,
+   "language": "en",
+   "summary": "Prescription pad Dr. A. Mehta MBBS, MS, Apollo Lite Clinic; handwritten: Arvind Rao, 2026-11-22; Tab Pantoprazole 40 1-0-0 x 7d, Tab Paracetamol 650 1-1-1 x 5d, Tab Ibuprofen 400 SOS",
+   "duplicate_of": null,
+   "anomalies": []
+  },
+  {
+   "file": "scan_04.pdf",
+   "page": 1,
+   "doc_type": "bill",
+   "handwritten": false,
+   "language": "en",
+   "summary": "Apollo Lite Clinic, Chennai final bill APO/2026/61571 dated 2026-11-22, Arvind Rao 35/M, single room Rs 7,000/day x 5, 8 lines summing to 57,250 but TOTAL printed 97,250.00",
+   "duplicate_of": null,
+   "anomalies": [
+    "Printed TOTAL 97,250.00 does not equal sum of line items 57,250.00 (difference exactly 40,000; leading digit 5 -> 9)"
+   ]
+  }
+ ],
+ "patient_per_document": [
+  {
+   "file": "IMG_6120.jpg",
+   "page": 1,
+   "name": "Arvind Rao",
+   "age": null,
+   "gender": null
+  },
+  {
+   "file": "scan_02.pdf",
+   "page": 1,
+   "name": "Arvind Rao",
+   "age": 35,
+   "gender": "M"
+  },
+  {
+   "file": "IMG_9360.jpg",
+   "page": 1,
+   "name": "Arvind Rao",
+   "age": null,
+   "gender": null
+  },
+  {
+   "file": "scan_04.pdf",
+   "page": 1,
+   "name": "Arvind Rao",
+   "age": 35,
+   "gender": "M"
+  }
+ ],
+ "admission_date": "2026-11-17",
+ "discharge_date": "2026-11-22",
+ "diagnosis": "Dengue fever (A90)",
+ "procedure": "Medical management",
+ "room": {
+  "type": "normal",
+  "rate_per_day": 7000,
+  "days": 5
+ },
+ "bill": {
+  "hospital": "Apollo Lite Clinic, Chennai",
+  "bill_number": "APO/2026/61571",
+  "bill_date": "2026-11-22",
+  "printed_total": 97250,
+  "line_items": [
+   {
+    "description": "Room rent",
+    "category": "room_rent",
+    "qty": 5,
+    "rate": 7000,
+    "amount": 35000,
+    "file": "scan_04.pdf",
+    "page": 1
+   },
+   {
+    "description": "Nursing charges",
+    "category": "nursing",
+    "qty": null,
+    "rate": null,
+    "amount": 4000,
+    "file": "scan_04.pdf",
+    "page": 1
+   },
+   {
+    "description": "Doctor visit charges",
+    "category": "doctor",
+    "qty": null,
+    "rate": null,
+    "amount": 6000,
+    "file": "scan_04.pdf",
+    "page": 1
+   },
+   {
+    "description": "Pharmacy",
+    "category": "pharmacy",
+    "qty": null,
+    "rate": null,
+    "amount": 3100,
+    "file": "scan_04.pdf",
+    "page": 1
+   },
+   {
+    "description": "Diagnostics",
+    "category": "diagnostic",
+    "qty": null,
+    "rate": null,
+    "amount": 4400,
+    "file": "scan_04.pdf",
+    "page": 1
+   },
+   {
+    "description": "Consumables",
+    "category": "consumable",
+    "qty": null,
+    "rate": null,
+    "amount": 4100,
+    "file": "scan_04.pdf",
+    "page": 1
+   },
+   {
+    "description": "Cosmetic charges",
+    "category": "non_payable",
+    "qty": null,
+    "rate": null,
+    "amount": 250,
+    "file": "scan_04.pdf",
+    "page": 1
+   },
+   {
+    "description": "Telephone charges",
+    "category": "non_payable",
+    "qty": null,
+    "rate": null,
+    "amount": 400,
+    "file": "scan_04.pdf",
+    "page": 1
+   }
+  ],
+  "line_sum": 57250
+ },
+ "fraud_signals": [
+  {
+   "type": "total_mismatch",
+   "evidence": "scan_04.pdf printed TOTAL 97,250.00 vs line-item sum 57,250.00 (inflated by 40,000). Gold reason: \"Bill total does not match its line items (clause 7.4)\"."
+  }
+ ],
+ "computation": [
+  "Plan Starr Smart Health, SI 500,000: clause 4.1 normal room limit = 1% x 500,000 = 5,000/day",
+  "Room charged 7,000/day x 5 days > limit: room rent payable = 5,000 x 5 = 25,000; clause 4.2 proportion = 5,000/7,000 = 0.714286",
+  "Room rent 35,000 -> 25,000 (clause 4.1)",
+  "Nursing charges 4,000 x 5,000/7,000 = 2857.14 -> 2,857 (clause 4.2, rounded half-up per line)",
+  "Doctor visit charges 6,000 x 5,000/7,000 = 4285.71 -> 4,286 (clause 4.2, rounded half-up per line)",
+  "Pharmacy 3,100 -> 3,100 (paid in full)",
+  "Diagnostics 4,400 -> 4,400 (paid in full)",
+  "Consumables 4,100 -> 4,100 (paid in full)",
+  "Cosmetic charges 250: non-payable (clause 5.1) -> 0",
+  "Telephone charges 400: non-payable (clause 5.1) -> 0",
+  "Admissible after 4.1/4.2/5.1 = 43,743 (non-payables removed: 650)",
+  "Payable = 43,743"
+ ],
+ "computed_payable": 43743,
+ "gold_payable": 43743,
+ "matches_gold": true,
+ "decision_reasoning": "Gold = query under 7.4 because the printed total is inflated versus the line items. Gold still carries a payable amount: it is computed from the line items (not the printed total) with normal 4.1/4.2/5.1 rules, and gold total_billed is the line sum 57,250. Room 7,000/day over Smart limit 1% x 5,00,000 = 5,000 -> proportion 5/7.",
+ "notes": "Total verified at 200 dpi crop: clearly 97,250.00. Rounding: nursing 2,857.14 -> 2,857, doctor 4,285.71 -> 4,286 (round to nearest, not floor). Prescription body is handwritten (printed doctor name/hospital header); its drug list is generic and not tied to the diagnosis, so it is weak evidence either way."
+}

@@ -1,0 +1,188 @@
+{
+ "claim_id": "CLM004",
+ "policy_number": "STH2400222",
+ "member": {
+  "PolicyNumber": "STH2400222",
+  "Plan": "FAMILY",
+  "MemberName": "Lalitha Bhatt",
+  "Age": "38",
+  "Gender": "F",
+  "DateOfBirth": "1988-01-10",
+  "SumInsured": "1000000",
+  "FirstPolicyStartDate": "2023-11-15"
+ },
+ "files": [
+  {
+   "file": "scan_01.pdf",
+   "page": 1,
+   "doc_type": "bill",
+   "handwritten": false,
+   "language": "en",
+   "summary": "Sunrise Multispeciality Hospital, Pune final bill SUN/2026/91722 dated 2026-10-07, Lalitha Bhatt 38/F, single room Rs 4,200/day x 3, 7 lines, TOTAL 35,950.00",
+   "duplicate_of": null,
+   "anomalies": []
+  },
+  {
+   "file": "IMG_6169.jpg",
+   "page": 1,
+   "doc_type": "id",
+   "handwritten": false,
+   "language": "en",
+   "summary": "Phone photo of member ID card: Lalitha Bhatt, STH2400222, Starr Family Floater, DOB 1988-01-10, SI Rs 1,000,000",
+   "duplicate_of": null,
+   "anomalies": []
+  },
+  {
+   "file": "scan_03.pdf",
+   "page": 1,
+   "doc_type": "discharge",
+   "handwritten": false,
+   "language": "en",
+   "summary": "Sunrise Multispeciality Hospital discharge summary: Lalitha Bhatt 38 F, IP956254, 2026-10-04 to 2026-10-07, Typhoid fever (A01.0), medical management, Dr. P. Sinha",
+   "duplicate_of": null,
+   "anomalies": []
+  },
+  {
+   "file": "IMG_1800.jpg",
+   "page": 1,
+   "doc_type": "prescription",
+   "handwritten": true,
+   "language": "en",
+   "summary": "Prescription pad Dr. K. Raman MBBS, MS, Sunrise Multispeciality Hospital; handwritten: Lalitha Bhatt, 2026-10-07; Tab Paracetamol 650 1-1-1 x 5d, Tab Ibuprofen 400 SOS, Moxifloxacin eye drops 4 times x 2 wk",
+   "duplicate_of": null,
+   "anomalies": [
+    "Eye drops for typhoid (generic template)"
+   ]
+  }
+ ],
+ "patient_per_document": [
+  {
+   "file": "scan_01.pdf",
+   "page": 1,
+   "name": "Lalitha Bhatt",
+   "age": 38,
+   "gender": "F"
+  },
+  {
+   "file": "IMG_6169.jpg",
+   "page": 1,
+   "name": "Lalitha Bhatt",
+   "age": null,
+   "gender": null
+  },
+  {
+   "file": "scan_03.pdf",
+   "page": 1,
+   "name": "Lalitha Bhatt",
+   "age": 38,
+   "gender": "F"
+  },
+  {
+   "file": "IMG_1800.jpg",
+   "page": 1,
+   "name": "Lalitha Bhatt",
+   "age": null,
+   "gender": null
+  }
+ ],
+ "admission_date": "2026-10-04",
+ "discharge_date": "2026-10-07",
+ "diagnosis": "Typhoid fever (A01.0)",
+ "procedure": "Medical management",
+ "room": {
+  "type": "normal",
+  "rate_per_day": 4200,
+  "days": 3
+ },
+ "bill": {
+  "hospital": "Sunrise Multispeciality Hospital, Pune",
+  "bill_number": "SUN/2026/91722",
+  "bill_date": "2026-10-07",
+  "printed_total": 35950,
+  "line_items": [
+   {
+    "description": "Room rent",
+    "category": "room_rent",
+    "qty": 3,
+    "rate": 4200,
+    "amount": 12600,
+    "file": "scan_01.pdf",
+    "page": 1
+   },
+   {
+    "description": "Nursing charges",
+    "category": "nursing",
+    "qty": null,
+    "rate": null,
+    "amount": 2400,
+    "file": "scan_01.pdf",
+    "page": 1
+   },
+   {
+    "description": "Doctor visit charges",
+    "category": "doctor",
+    "qty": null,
+    "rate": null,
+    "amount": 3600,
+    "file": "scan_01.pdf",
+    "page": 1
+   },
+   {
+    "description": "Pharmacy",
+    "category": "pharmacy",
+    "qty": null,
+    "rate": null,
+    "amount": 8700,
+    "file": "scan_01.pdf",
+    "page": 1
+   },
+   {
+    "description": "Diagnostics",
+    "category": "diagnostic",
+    "qty": null,
+    "rate": null,
+    "amount": 3700,
+    "file": "scan_01.pdf",
+    "page": 1
+   },
+   {
+    "description": "Consumables",
+    "category": "consumable",
+    "qty": null,
+    "rate": null,
+    "amount": 4700,
+    "file": "scan_01.pdf",
+    "page": 1
+   },
+   {
+    "description": "Documentation charges",
+    "category": "non_payable",
+    "qty": null,
+    "rate": null,
+    "amount": 250,
+    "file": "scan_01.pdf",
+    "page": 1
+   }
+  ],
+  "line_sum": 35950
+ },
+ "fraud_signals": [],
+ "computation": [
+  "Plan Starr Family Floater: clause 4.1 normal room limit = 6,000/day",
+  "Room charged 4,200/day <= limit 6,000: no room cap, no proportionate deduction",
+  "Room rent 12,600 -> 12,600 (paid in full)",
+  "Nursing charges 2,400 -> 2,400 (paid in full)",
+  "Doctor visit charges 3,600 -> 3,600 (paid in full)",
+  "Pharmacy 8,700 -> 8,700 (paid in full)",
+  "Diagnostics 3,700 -> 3,700 (paid in full)",
+  "Consumables 4,700 -> 4,700 (paid in full)",
+  "Documentation charges 250: non-payable (clause 5.1) -> 0",
+  "Admissible after 4.1/4.2/5.1 = 35,700 (non-payables removed: 250)",
+  "Payable = 35,700"
+ ],
+ "computed_payable": 35700,
+ "gold_payable": 35700,
+ "matches_gold": true,
+ "decision_reasoning": "Documents consistent; room 4,200 under Family Floater 6,000 limit; only 250 documentation charges removed (0.7%) -> approve.",
+ "notes": "No lab report in this claim (4 files only); not penalised by gold. Prescription body is handwritten (printed doctor name/hospital header); its drug list is generic and not tied to the diagnosis, so it is weak evidence either way."
+}

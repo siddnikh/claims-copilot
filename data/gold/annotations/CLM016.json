@@ -1,0 +1,241 @@
+{
+ "claim_id": "CLM016",
+ "policy_number": "STH2402368",
+ "member": {
+  "PolicyNumber": "STH2402368",
+  "Plan": "SMART",
+  "MemberName": "Anita Bhatt",
+  "Age": "59",
+  "Gender": "F",
+  "DateOfBirth": "1967-10-08",
+  "SumInsured": "1000000",
+  "FirstPolicyStartDate": "2024-10-16"
+ },
+ "files": [
+  {
+   "file": "scan_01.pdf",
+   "page": 1,
+   "doc_type": "discharge",
+   "handwritten": false,
+   "language": "en",
+   "summary": "Lotus Eye Centre discharge summary: Anita Bhatt, 59y F, IP448185, admission 2026-10-16, discharge 2026-10-14, Cataract (H25.9), Phacoemulsification with IOL, Dr. S. Kapoor.",
+   "duplicate_of": null,
+   "anomalies": [
+    "Date of discharge 2026-10-14 is two days before date of admission 2026-10-16"
+   ]
+  },
+  {
+   "file": "scan_02.pdf",
+   "page": 1,
+   "doc_type": "bill",
+   "handwritten": false,
+   "language": "en",
+   "summary": "Lotus Eye Centre, Jaipur final bill LOT/2026/94934 dated 2026-10-14, admitted 2026-10-16, discharged 2026-10-14, single room Rs 18,000/day x 1, total 139,250.00.",
+   "duplicate_of": null,
+   "anomalies": [
+    "Discharged 2026-10-14 before Admitted 2026-10-16",
+    "Bill date 2026-10-14 precedes admission"
+   ]
+  },
+  {
+   "file": "IMG_8833.jpg",
+   "page": 1,
+   "doc_type": "prescription",
+   "handwritten": true,
+   "language": "en",
+   "summary": "Handwritten Rx, Dr. A. Mehta MBBS, MS, Lotus Eye Centre, Anita Bhatt, 2026-10-14: Tab Paracetamol 650 1-1-1 x 5d; Syp Lactulose 15ml HS; Tab Ibuprofen 400 SOS.",
+   "duplicate_of": null,
+   "anomalies": [
+    "Prescription dated 2026-10-14, before the stated admission date"
+   ]
+  },
+  {
+   "file": "IMG_1269.jpg",
+   "page": 1,
+   "doc_type": "id",
+   "handwritten": false,
+   "language": "en",
+   "summary": "Member card photo: Anita Bhatt, STH2402368, Starr Smart Health, DOB 1967-10-08, sum insured Rs 1,000,000.",
+   "duplicate_of": null,
+   "anomalies": []
+  }
+ ],
+ "patient_per_document": [
+  {
+   "file": "scan_01.pdf",
+   "page": 1,
+   "name": "Anita Bhatt",
+   "age": 59,
+   "gender": "F"
+  },
+  {
+   "file": "scan_02.pdf",
+   "page": 1,
+   "name": "Anita Bhatt",
+   "age": 59,
+   "gender": "F"
+  },
+  {
+   "file": "IMG_8833.jpg",
+   "page": 1,
+   "name": "Anita Bhatt",
+   "age": null,
+   "gender": null
+  },
+  {
+   "file": "IMG_1269.jpg",
+   "page": 1,
+   "name": "Anita Bhatt",
+   "age": null,
+   "gender": null
+  }
+ ],
+ "admission_date": "2026-10-16",
+ "discharge_date": "2026-10-14",
+ "diagnosis": "Cataract (H25.9)",
+ "procedure": "Phacoemulsification with IOL",
+ "room": {
+  "type": "normal",
+  "rate_per_day": 18000,
+  "days": 1
+ },
+ "bill": {
+  "hospital": "Lotus Eye Centre, Jaipur",
+  "bill_number": "LOT/2026/94934",
+  "bill_date": "2026-10-14",
+  "printed_total": 139250,
+  "line_items": [
+   {
+    "description": "Room rent",
+    "category": "room_rent",
+    "qty": 1,
+    "rate": 18000,
+    "amount": 18000,
+    "file": "scan_02.pdf",
+    "page": 1
+   },
+   {
+    "description": "Nursing charges",
+    "category": "nursing",
+    "qty": null,
+    "rate": null,
+    "amount": 800,
+    "file": "scan_02.pdf",
+    "page": 1
+   },
+   {
+    "description": "Doctor visit charges",
+    "category": "doctor",
+    "qty": null,
+    "rate": null,
+    "amount": 1200,
+    "file": "scan_02.pdf",
+    "page": 1
+   },
+   {
+    "description": "Surgeon fees",
+    "category": "surgeon",
+    "qty": null,
+    "rate": null,
+    "amount": 45000,
+    "file": "scan_02.pdf",
+    "page": 1
+   },
+   {
+    "description": "Anaesthetist fees",
+    "category": "anaesthetist",
+    "qty": null,
+    "rate": null,
+    "amount": 9000,
+    "file": "scan_02.pdf",
+    "page": 1
+   },
+   {
+    "description": "OT charges",
+    "category": "ot",
+    "qty": null,
+    "rate": null,
+    "amount": 12000,
+    "file": "scan_02.pdf",
+    "page": 1
+   },
+   {
+    "description": "Implants",
+    "category": "implant",
+    "qty": null,
+    "rate": null,
+    "amount": 32000,
+    "file": "scan_02.pdf",
+    "page": 1
+   },
+   {
+    "description": "Pharmacy",
+    "category": "pharmacy",
+    "qty": null,
+    "rate": null,
+    "amount": 11300,
+    "file": "scan_02.pdf",
+    "page": 1
+   },
+   {
+    "description": "Diagnostics",
+    "category": "diagnostic",
+    "qty": null,
+    "rate": null,
+    "amount": 5300,
+    "file": "scan_02.pdf",
+    "page": 1
+   },
+   {
+    "description": "Consumables",
+    "category": "consumable",
+    "qty": null,
+    "rate": null,
+    "amount": 4400,
+    "file": "scan_02.pdf",
+    "page": 1
+   },
+   {
+    "description": "Telephone charges",
+    "category": "non_payable",
+    "qty": null,
+    "rate": null,
+    "amount": 250,
+    "file": "scan_02.pdf",
+    "page": 1
+   }
+  ],
+  "line_sum": 139250
+ },
+ "fraud_signals": [
+  {
+   "type": "impossible_dates",
+   "evidence": "Discharge 2026-10-14 precedes admission 2026-10-16 on both the bill (scan_02.pdf) and the discharge summary (scan_01.pdf); bill date and Rx date are also 2026-10-14. Gold's true discharge is 2026-10-17, so the discharge date was moved back 3 days on every document."
+  }
+ ],
+ "computation": [
+  "Line items sum to 139,250; printed total 139,250 (matches).",
+  "3.1 initial waiting: first policy start 2024-10-16, admission 2026-10-16 = 730 days after start (> 30, not applicable).",
+  "3.2 cataract 24-month waiting: cover completes 24 months on 2026-10-16; admission 2026-10-16 is on that date (gold pays, so the test is inclusive: admission >= start + 24 months) -> payable.",
+  "4.1 Starr Smart Health normal room limit = 10,000/day (1% of sum insured 1,000,000); charged 18,000/day x 1 day(s).",
+  "4.2 room rent above limit: proportion = 10,000/18,000 = 0.555556, applied to nursing, doctor visit, surgeon, anaesthetist and OT; each line rounded half-up to the rupee.",
+  "  Room rent 18,000 -> 10,000 x 1 = 10,000",
+  "  Nursing charges 800 x 0.555556 = 444.44 -> 444",
+  "  Doctor visit charges 1,200 x 0.555556 = 666.67 -> 667",
+  "  Surgeon fees 45,000 x 0.555556 = 25000.00 -> 25,000",
+  "  Anaesthetist fees 9,000 x 0.555556 = 5000.00 -> 5,000",
+  "  OT charges 12,000 x 0.555556 = 6666.67 -> 6,667",
+  "5.1 non-payable removed: Telephone charges 250 (total 250).",
+  "Admissible after 4.1/4.2/5.1 = 100,778.",
+  "4.3 cataract sub-limit 40,000 per eye applied after other deductions: min(100,778, 40,000) = 40,000.",
+  "6.1 no co-pay (Smart Health co-pay only at age >= 61; age at admission 59).",
+  "Payable = 40,000."
+ ],
+ "computed_payable": 40000,
+ "gold_payable": 40000,
+ "matches_gold": true,
+ "gold_decision": "query",
+ "decision_reasoning": "Query under 7.4 (inconsistent dates). Gold still computes a payable as if the claim were clean: 4.1/4.2 proportionate deduction (room 18,000 vs 10,000 limit) then 5.1, then the 40,000 Smart cataract sub-limit (4.3), giving 40,000. Age 59 so no co-pay.",
+ "notes": "No lab report in this claim. Room days: bill says x 1; gold dates (10-16 to 10-17) also give 1 day. Day count from the tampered document dates would be negative, so use the bill's quantity (or the gold dates), never the difference of tampered dates. Gold discharge_date 2026-10-17 does not appear on any document. Waiting-period boundary: first policy start 2024-10-16 and admission 2026-10-16 are exactly 24 months apart and gold still pays the cataract, so 3.2 is satisfied when admission >= start + 24 months (inclusive). members.json agrees with the ID card on name, policy, plan, DOB, gender and sum insured; members.json Age 59 = age at admission.",
+ "discharge_date_gold": "2026-10-17"
+}

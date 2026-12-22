@@ -1,0 +1,215 @@
+{
+ "claim_id": "CLM001",
+ "policy_number": "STH2400074",
+ "member": {
+  "PolicyNumber": "STH2400074",
+  "Plan": "SMART",
+  "MemberName": "Geeta Menon",
+  "Age": "52",
+  "Gender": "F",
+  "DateOfBirth": "1974-03-09",
+  "SumInsured": "500000",
+  "FirstPolicyStartDate": "2024-01-20"
+ },
+ "files": [
+  {
+   "file": "scan_01.pdf",
+   "page": 1,
+   "doc_type": "bill",
+   "handwritten": false,
+   "language": "en",
+   "summary": "Apollo Lite Clinic, Chennai final bill APO/2026/17113 dated 2026-11-27, Geeta Menon 52/F, single room Rs 5,000/day x 6, 8 lines, TOTAL 51,950.00, signed S. Patil",
+   "duplicate_of": null,
+   "anomalies": []
+  },
+  {
+   "file": "IMG_5569.jpg",
+   "page": 1,
+   "doc_type": "id",
+   "handwritten": false,
+   "language": "en",
+   "summary": "Phone photo of Starr Health member ID card: Geeta Menon, STH2400074, Starr Smart Health, DOB 1974-03-09, SI Rs 500,000",
+   "duplicate_of": null,
+   "anomalies": []
+  },
+  {
+   "file": "scan_03.pdf",
+   "page": 1,
+   "doc_type": "discharge",
+   "handwritten": false,
+   "language": "en",
+   "summary": "Apollo Lite Clinic discharge summary: Geeta Menon 52 F, IP402230, 2026-11-21 to 2026-11-27, Dengue fever (A90), medical management, Dr. K. Raman",
+   "duplicate_of": null,
+   "anomalies": []
+  },
+  {
+   "file": "IMG_4265.jpg",
+   "page": 1,
+   "doc_type": "prescription",
+   "handwritten": true,
+   "language": "en",
+   "summary": "Prescription pad Dr. P. Sinha MBBS, MS, Apollo Lite Clinic; handwritten: Geeta Menon, 2026-11-27; Tab Ibuprofen 400 SOS, Tab Pantoprazole 40 1-0-0 x 7d, Cap Amoxiclav 625 1-0-1 x 5d",
+   "duplicate_of": null,
+   "anomalies": [
+    "Prescribing doctor (Dr. P. Sinha) differs from treating doctor on discharge summary (Dr. K. Raman); benign, recurs across the pack"
+   ]
+  },
+  {
+   "file": "scan_05.pdf",
+   "page": 1,
+   "doc_type": "lab",
+   "handwritten": false,
+   "language": "en",
+   "summary": "Precision Diagnostics Lab report, Geeta Menon, collected 2026-11-21: Hb 14.0 g/dL, WBC 7476/cumm, platelets 126064/cumm, creatinine 1.23 mg/dL",
+   "duplicate_of": null,
+   "anomalies": []
+  }
+ ],
+ "patient_per_document": [
+  {
+   "file": "scan_01.pdf",
+   "page": 1,
+   "name": "Geeta Menon",
+   "age": 52,
+   "gender": "F"
+  },
+  {
+   "file": "IMG_5569.jpg",
+   "page": 1,
+   "name": "Geeta Menon",
+   "age": null,
+   "gender": null
+  },
+  {
+   "file": "scan_03.pdf",
+   "page": 1,
+   "name": "Geeta Menon",
+   "age": 52,
+   "gender": "F"
+  },
+  {
+   "file": "IMG_4265.jpg",
+   "page": 1,
+   "name": "Geeta Menon",
+   "age": null,
+   "gender": null
+  },
+  {
+   "file": "scan_05.pdf",
+   "page": 1,
+   "name": "Geeta Menon",
+   "age": null,
+   "gender": null
+  }
+ ],
+ "admission_date": "2026-11-21",
+ "discharge_date": "2026-11-27",
+ "diagnosis": "Dengue fever (A90)",
+ "procedure": "Medical management",
+ "room": {
+  "type": "normal",
+  "rate_per_day": 5000,
+  "days": 6
+ },
+ "bill": {
+  "hospital": "Apollo Lite Clinic, Chennai",
+  "bill_number": "APO/2026/17113",
+  "bill_date": "2026-11-27",
+  "printed_total": 51950,
+  "line_items": [
+   {
+    "description": "Room rent",
+    "category": "room_rent",
+    "qty": 6,
+    "rate": 5000,
+    "amount": 30000,
+    "file": "scan_01.pdf",
+    "page": 1
+   },
+   {
+    "description": "Nursing charges",
+    "category": "nursing",
+    "qty": null,
+    "rate": null,
+    "amount": 4800,
+    "file": "scan_01.pdf",
+    "page": 1
+   },
+   {
+    "description": "Doctor visit charges",
+    "category": "doctor",
+    "qty": null,
+    "rate": null,
+    "amount": 7200,
+    "file": "scan_01.pdf",
+    "page": 1
+   },
+   {
+    "description": "Pharmacy",
+    "category": "pharmacy",
+    "qty": null,
+    "rate": null,
+    "amount": 5300,
+    "file": "scan_01.pdf",
+    "page": 1
+   },
+   {
+    "description": "Diagnostics",
+    "category": "diagnostic",
+    "qty": null,
+    "rate": null,
+    "amount": 2800,
+    "file": "scan_01.pdf",
+    "page": 1
+   },
+   {
+    "description": "Consumables",
+    "category": "consumable",
+    "qty": null,
+    "rate": null,
+    "amount": 1200,
+    "file": "scan_01.pdf",
+    "page": 1
+   },
+   {
+    "description": "Diet charges for attendant",
+    "category": "non_payable",
+    "qty": null,
+    "rate": null,
+    "amount": 400,
+    "file": "scan_01.pdf",
+    "page": 1
+   },
+   {
+    "description": "Gloves",
+    "category": "non_payable",
+    "qty": null,
+    "rate": null,
+    "amount": 250,
+    "file": "scan_01.pdf",
+    "page": 1
+   }
+  ],
+  "line_sum": 51950
+ },
+ "fraud_signals": [],
+ "computation": [
+  "Plan Starr Smart Health, SI 500,000: clause 4.1 normal room limit = 1% x 500,000 = 5,000/day",
+  "Room charged 5,000/day <= limit 5,000: no room cap, no proportionate deduction",
+  "Room rent 30,000 -> 30,000 (paid in full)",
+  "Nursing charges 4,800 -> 4,800 (paid in full)",
+  "Doctor visit charges 7,200 -> 7,200 (paid in full)",
+  "Pharmacy 5,300 -> 5,300 (paid in full)",
+  "Diagnostics 2,800 -> 2,800 (paid in full)",
+  "Consumables 1,200 -> 1,200 (paid in full)",
+  "Diet charges for attendant 400: non-payable (clause 5.1) -> 0",
+  "Gloves 250: non-payable (clause 5.1) -> 0",
+  "Admissible after 4.1/4.2/5.1 = 51,300 (non-payables removed: 650)",
+  "Payable = 51,300"
+ ],
+ "computed_payable": 51300,
+ "gold_payable": 51300,
+ "matches_gold": true,
+ "decision_reasoning": "All documents consistent (name, policy, dates, age 52 matches DOB). Room 5,000/day equals the Smart 1% x 5,00,000 limit, so no 4.2 deduction. Only 5.1 non-payables (650, 1.25% of billed) removed. Gold calls this approve although payable < billed: small non-payable-only deductions are still \"approve\" (see FINDINGS for the threshold band).",
+ "notes": "Age 52 < 61, no Smart co-pay. members.json FirstPolicyStartDate 2024-01-20 (1,036 days before admission): 3.1 satisfied. Prescription body is handwritten (printed doctor name/hospital header); its drug list is generic and not tied to the diagnosis, so it is weak evidence either way."
+}

@@ -1,0 +1,268 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// Money is stored as integer paise everywhere (₹1 = 100 paise) so rule arithmetic is exact.
+
+enum ClaimStatus {
+  queued
+  processing
+  ready
+  failed
+}
+
+enum Decision {
+  approve
+  partial
+  reject
+  query
+}
+
+enum JobStatus {
+  queued
+  running
+  succeeded
+  failed
+  dead
+}
+
+model Claim {
+  id                String      @id @default(cuid())
+  externalId        String      @unique
+  policyNumber      String
+  claimType         String      @default("inpatient")
+  source            String      @default("upload")
+  network           Boolean     @default(true)
+  status            ClaimStatus @default(queued)
+  stage             String      @default("queued")
+  progress          Int         @default(0)
+  error             String?
+  member            Json?
+  fields            Json?
+  totalBilledPaise  Int?
+  decision          Decision?
+  payablePaise      Int?
+  fraudFlags        String[]    @default([])
+  officerDecision   Decision?
+  officerPayablePaise Int?
+  officerId         String?
+  receivedAt        DateTime    @default(now())
+  readyAt           DateTime?
+  decidedAt         DateTime?
+  updatedAt         DateTime    @updatedAt
+
+  documents         Document[]
+  pages             Page[]
+  fieldsList        ExtractedField[]
+  lineItems         LineItem[]
+  adjudications     Adjudication[]
+  fraudSignals      FraudSignal[]
+  officerActions    OfficerAction[]
+  auditEvents       AuditEvent[]
+  jobs              Job[]
+  coreSubmissions   CoreSubmission[]
+  llmCalls          LlmCall[]
+
+  @@index([status, receivedAt])
+}
+
+model Document {
+  id         String   @id @default(cuid())
+  claimId    String
+  claim      Claim    @relation(fields: [claimId], references: [id], onDelete: Cascade)
+  filename   String
+  sourceUrl  String?
+  mimeType   String
+  sha256     String
+  sizeBytes  Int
+  bytes      Bytes
+  pageCount  Int      @default(1)
+  createdAt  DateTime @default(now())
+  pages      Page[]
+
+  @@index([sha256])
+}
+
+model Page {
+  id             String    @id @default(cuid())
+  claimId        String
+  claim          Claim     @relation(fields: [claimId], references: [id], onDelete: Cascade)
+  documentId     String
+  document       Document  @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  pageIndex      Int
+  docType        String?
+  confidence     Float?
+  handwritten    Boolean?
+  language       String?
+  extraction     Json?
+  status         String    @default("pending")
+  error          String?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+  fields         ExtractedField[]
+  lineItems      LineItem[]
+
+  @@unique([documentId, pageIndex])
+  @@index([claimId])
+}
+
+model ExtractedField {
+  id          String   @id @default(cuid())
+  claimId     String
+  claim       Claim    @relation(fields: [claimId], references: [id], onDelete: Cascade)
+  pageId      String?
+  page        Page?    @relation(fields: [pageId], references: [id], onDelete: SetNull)
+  name        String
+  value       String?
+  confidence  Float?
+  sourceText  String?
+  bbox        Json?
+  createdAt   DateTime @default(now())
+
+  @@index([claimId, name])
+}
+
+model LineItem {
+  id            String   @id @default(cuid())
+  claimId       String
+  claim         Claim    @relation(fields: [claimId], references: [id], onDelete: Cascade)
+  pageId        String?
+  page          Page?    @relation(fields: [pageId], references: [id], onDelete: SetNull)
+  position      Int
+  description   String
+  category      String
+  quantity      Float?
+  ratePaise     Int?
+  amountPaise   Int
+  payablePaise  Int?
+  reason        String?
+  clauses       String[] @default([])
+  bbox          Json?
+
+  @@index([claimId])
+}
+
+model Adjudication {
+  id             String   @id @default(cuid())
+  claimId        String
+  claim          Claim    @relation(fields: [claimId], references: [id], onDelete: Cascade)
+  engineVersion  String
+  rulesetVersion String
+  decision       Decision
+  payablePaise   Int
+  billedPaise    Int
+  lines          Json
+  steps          Json
+  citations      Json
+  createdAt      DateTime @default(now())
+
+  @@index([claimId, createdAt])
+}
+
+model FraudSignal {
+  id        String   @id @default(cuid())
+  claimId   String
+  claim     Claim    @relation(fields: [claimId], references: [id], onDelete: Cascade)
+  type      String
+  severity  String   @default("high")
+  message   String
+  evidence  Json
+  createdAt DateTime @default(now())
+
+  @@index([claimId])
+}
+
+model OfficerAction {
+  id           String    @id @default(cuid())
+  claimId      String
+  claim        Claim     @relation(fields: [claimId], references: [id], onDelete: Cascade)
+  officerId    String
+  action       String
+  fromDecision Decision?
+  toDecision   Decision?
+  fromPaise    Int?
+  toPaise      Int?
+  reason       String?
+  createdAt    DateTime  @default(now())
+
+  @@index([claimId])
+}
+
+// Append-only. Never update or delete rows.
+model AuditEvent {
+  id        String   @id @default(cuid())
+  claimId   String?
+  claim     Claim?   @relation(fields: [claimId], references: [id], onDelete: Cascade)
+  actor     String
+  type      String
+  payload   Json
+  createdAt DateTime @default(now())
+
+  @@index([claimId, createdAt])
+  @@index([type, createdAt])
+}
+
+model Job {
+  id          String    @id @default(cuid())
+  claimId     String?
+  claim       Claim?    @relation(fields: [claimId], references: [id], onDelete: Cascade)
+  kind        String
+  payload     Json      @default("{}")
+  status      JobStatus @default(queued)
+  attempts    Int       @default(0)
+  maxAttempts Int       @default(4)
+  runAfter    DateTime  @default(now())
+  lockedUntil DateTime?
+  lastError   String?
+  createdAt   DateTime  @default(now())
+  startedAt   DateTime?
+  finishedAt  DateTime?
+
+  @@index([status, runAfter])
+  @@index([claimId])
+}
+
+model CoreSubmission {
+  id              String    @id @default(cuid())
+  claimId         String
+  claim           Claim     @relation(fields: [claimId], references: [id], onDelete: Cascade)
+  requestId       String    @unique
+  decision        Decision
+  payablePaise    Int
+  remarks         String
+  status          String    @default("pending")
+  attempts        Int       @default(0)
+  referenceNumber String?
+  coreStatus      String?
+  corePayablePaise Int?
+  lastError       String?
+  createdAt       DateTime  @default(now())
+  submittedAt     DateTime?
+  reconciledAt    DateTime?
+
+  @@index([claimId])
+}
+
+model LlmCall {
+  id           String   @id @default(cuid())
+  claimId      String?
+  claim        Claim?   @relation(fields: [claimId], references: [id], onDelete: Cascade)
+  step         String
+  model        String
+  inputTokens  Int
+  outputTokens Int
+  cacheReadTokens Int   @default(0)
+  costUsd      Float
+  latencyMs    Int
+  ok           Boolean  @default(true)
+  error        String?
+  createdAt    DateTime @default(now())
+
+  @@index([claimId])
+  @@index([step])
+}
