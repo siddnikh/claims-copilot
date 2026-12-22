@@ -19,7 +19,15 @@ export async function processClaim(claimId: string) {
   const facts: ClaimFacts = { ...mergeFacts(claim, pages), member };
   const fraud = await detectFraud(facts);
   const result = await adjudicate(facts, fraud);
-  const fraudFlags = [...new Set(fraud.map((f) => f.type).filter((t): t is FraudFlag => (FRAUD_FLAGS as readonly string[]).includes(t)))];
+  // Low-severity signals (a bill page repeated inside one claim) are shown to officers but not reported as fraud flags.
+  const fraudFlags = [
+    ...new Set(
+      fraud
+        .filter((f) => f.severity !== "low")
+        .map((f) => f.type)
+        .filter((t): t is FraudFlag => (FRAUD_FLAGS as readonly string[]).includes(t)),
+    ),
+  ];
 
   await db.$transaction([
     db.extractedField.deleteMany({ where: { claimId } }),
