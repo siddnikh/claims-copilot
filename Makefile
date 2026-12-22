@@ -21,6 +21,7 @@ db: ## Start local Postgres and apply migrations
 	docker compose up -d --wait db
 	bunx prisma migrate dev
 	bunx prisma generate
+	bunx next typegen
 
 db-reset: ## Drop and recreate the LOCAL database (asks for confirmation)
 	bunx prisma migrate reset
@@ -38,6 +39,7 @@ test: ## Run unit tests
 
 lint: ## Lint and typecheck
 	bun run lint
+	bunx next typegen
 	bunx tsc --noEmit
 
 check: lint test ## Lint + typecheck + tests: the pre-PR gate
