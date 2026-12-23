@@ -3,11 +3,12 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import sharp from "sharp";
 import Anthropic from "@anthropic-ai/sdk";
-import { ExtractionError, escalationReasons, extractPage, extractPageWithModel, type LlmCallRecord } from "@/lib/extraction";
+import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
+import { ExtractionError, escalationReasons, extractPage, extractPageWithModel, MAX_SCHEMA_UNIONS, PageExtractionWireSchema, type LlmCallRecord } from "@/lib/extraction";
 import { MAX_IMAGE_BYTES, MAX_LONG_EDGE, prepareImage } from "@/lib/extraction/image";
 import { normalizeExtraction } from "@/lib/extraction/normalize";
 import { costUsd, type LlmClient, type StructuredRequest, type StructuredResponse } from "@/lib/llm";
-import type { PageExtraction } from "@/lib/types";
+import { PageExtractionSchema, type PageExtraction } from "@/lib/types";
 
 const raw: PageExtraction = {
   doc_type: "bill",
@@ -251,5 +252,24 @@ describe("prepareImage", () => {
     const png = await sharp({ create: { width: 800, height: 600, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } }).png().toBuffer();
     const out = await prepareImage(png);
     expect([out.width, out.height, out.mediaType]).toEqual([800, 600, "image/jpeg"]);
+  });
+});
+
+describe("PageExtractionWireSchema", () => {
+  const countUnions = (node: unknown): number => {
+    if (!node || typeof node !== "object") return 0;
+    const n = node as Record<string, unknown>;
+    const own = Array.isArray(n.type) || Array.isArray(n.anyOf) ? 1 : 0;
+    return own + Object.values(n).reduce<number>((s, v) => s + (Array.isArray(v) ? v.reduce<number>((t, x) => t + countUnions(x), 0) : countUnions(v)), 0);
+  };
+
+  test("stays within the API's limit on union-typed properties", () => {
+    expect(countUnions(zodOutputFormat(PageExtractionSchema).schema)).toBeGreaterThan(MAX_SCHEMA_UNIONS);
+    expect(countUnions(zodOutputFormat(PageExtractionWireSchema).schema)).toBeLessThanOrEqual(MAX_SCHEMA_UNIONS);
+  });
+
+  test("empty strings on the wire normalize to null", () => {
+    const wire = PageExtractionWireSchema.parse({ ...cleanBill, hospital: "", procedure: "", room_type: "", notes: "" });
+    expect(normalizeExtraction(wire)).toMatchObject({ hospital: null, procedure: null, room_type: null, notes: null });
   });
 });

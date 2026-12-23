@@ -1,4 +1,5 @@
 import Anthropic from "@anthropic-ai/sdk";
+import { z } from "zod";
 import type { ContentBlockParam } from "@anthropic-ai/sdk/resources/messages";
 import { PageExtractionSchema, type ClaimFacts, type PageExtraction } from "@/lib/types";
 import type { Claim, Page } from "@/generated/prisma/client";
@@ -24,6 +25,21 @@ const MAX_TOKENS = 16_000;
 const RETRY_MAX_TOKENS = 32_000;
 export const ESCALATION_MIN_CONFIDENCE = 0.8;
 const SUM_TOLERANCE_RUPEES = 1;
+// Measured with count_tokens on a pack scan: about 2,985 input tokens as an image against 1,638 as a PDF document. The
+// image is read at full scan resolution and its coordinates map back onto the page; set false to trade that for tokens.
+const PDF_SCAN_AS_IMAGE = !/^(0|false|no)$/i.test(process.env.EXTRACTION_PDF_AS_IMAGE ?? "");
+
+// The API rejects structured-output schemas with more than 16 nullable or union-typed properties, and the page schema
+// has more. Free-text fields go on the wire as plain strings with "" for absent; normalizeExtraction maps "" to null,
+// so the normalized result is unchanged. Every wire value is also a valid PageExtraction.
+export const MAX_SCHEMA_UNIONS = 16;
+const absentAsEmpty = z.string().describe('Empty string "" when not printed on this page.');
+export const PageExtractionWireSchema = PageExtractionSchema.extend({
+  hospital: absentAsEmpty,
+  procedure: absentAsEmpty,
+  room_type: absentAsEmpty,
+  notes: z.string().describe('Empty string "" when there is nothing to report.'),
+});
 
 export type ExtractPageInput = {
   claimId: string;
@@ -82,7 +98,7 @@ export async function buildPageContent(input: Pick<ExtractPageInput, "mimeType" 
   let source: ContentBlockParam;
   // A scanned PDF page that is only a JPEG goes as an image: predictable visual tokens, no PDF processing overhead,
   // and coordinates that map back onto the scan.
-  const scan = input.mimeType === "application/pdf" ? await embeddedPageJpeg(input.bytes) : null;
+  const scan = input.mimeType === "application/pdf" && PDF_SCAN_AS_IMAGE ? await embeddedPageJpeg(input.bytes) : null;
   if (input.mimeType === "application/pdf" && !scan) {
     source = {
       type: "document",
@@ -164,7 +180,7 @@ export async function extractPageWithModel(input: ExtractPageInput, deps: Omit<E
         model,
         system: EXTRACTION_SYSTEM_PROMPT,
         content,
-        schema: PageExtractionSchema,
+        schema: PageExtractionWireSchema as z.ZodType<PageExtraction>,
         effort,
         maxTokens,
       });
