@@ -26,7 +26,7 @@ The brief requires that data stays in India. This document lists what data the c
 | Neon Postgres | AWS `ap-south-1` (Mumbai) | All stored data in section 1, including document bytes |
 | Document bytes | In Postgres, not a separate object store | Kept in the same Mumbai database on purpose, so there is one place to secure, back up and delete |
 | QStash | Not hosted in India | Job ids only. Payloads are stored in Postgres; QStash never sees claim data |
-| Anthropic API | Not in India | Each page image or PDF page, and (planned) clause text plus the question about it. Model outputs come back to Mumbai and are stored there |
+| Anthropic API | Not in India | Each page image or PDF page; for officer chat, the officer's question with that one claim's extracted data and the plan's clauses; (planned) clause-interpretation questions. Model outputs come back to Mumbai and are stored there |
 | Starr core (SOAP) | Starr's environment | Policy lookups and decisions |
 | Logs | Vercel platform logs (region unverified) | Error lines are redacted before logging; see section 6 |
 
@@ -84,7 +84,7 @@ Honest limit: page images are PHI. Redaction lowers the exposure but does not re
 
 1. Officers authenticate through Starr's SSO (planned). Roles: officer (own queue), team lead (all claims, metrics), compliance (read-only audit), admin (ruleset releases).
 2. Database credentials are held only by the app and job worker. The migration creates a `claims_app` role with `INSERT` and `SELECT` only on `AuditEvent` (and normal rights elsewhere); triggers also reject `UPDATE`, `DELETE` and `TRUNCATE` on `AuditEvent` for every role, and each row is hash-chained (`scripts/verify-audit-chain.ts`). To use the role in production: `ALTER ROLE claims_app LOGIN PASSWORD '…'` (or create a login role that is a member of it), point `DATABASE_URL` at it, and keep the owner credentials in `DIRECT_URL` for migrations only. If the managed database refuses `CREATE ROLE` to the migration user, the migration logs a notice and the role is created by hand with the same grants.
-3. Every officer view of a claim's documents and every action is written to `AuditEvent` (planned for views; built for system events).
+3. Every officer view of a claim's documents and every action is written to `AuditEvent` (built: `claim.opened` records each officer opening a claim; system events are built).
 4. The eval hook is off unless `EVAL_HOOK_ENABLED=true` and must be off in production.
 
 ## 6. Keeping claim data out of places it should not be

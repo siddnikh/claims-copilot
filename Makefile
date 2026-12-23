@@ -8,7 +8,7 @@ help: ## Show this help
 	@grep -hE '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | sort | \
 		awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-13s\033[0m %s\n", $$1, $$2}'
 
-setup: ## Install deps, create .env, start Postgres, migrate (run once after clone)
+setup: ## Run once after clone: install deps, create .env from .env.example, start Postgres, migrate (then set SESSION_SECRET in .env)
 	bun install
 	cp -n .env.example .env || true
 	$(MAKE) db
@@ -40,13 +40,13 @@ data: ## Download the claims pack (60 claims) into data/pack (gitignored)
 	curl -sSL -o data/pack/pack.zip "https://d2ufls9ug2ki79.cloudfront.net/uploaded/1797832538736-starr_claims_v1.zip"
 	cd data/pack && unzip -q -o pack.zip
 
-test: ## Run unit tests
+test: ## Run unit and integration tests (needs Postgres from make db)
 	bun test src
 
-eval-fake: ## Offline eval of gold set + evals/cases (free); writes evals/results, fails on any decision/payable/flag miss
+eval-fake: ## Offline eval of the gold set + evals/cases (free, no API key); writes evals/results, fails on any decision/payable/flag miss
 	bun scripts/eval.ts --fake --gate
 
-eval: ## Live eval with Claude extraction (needs data/pack, ANTHROPIC_API_KEY); prints cost, spend with ARGS=--yes
+eval: ## Live eval with Claude extraction (needs make data, ANTHROPIC_API_KEY); prints the estimate, spends only with ARGS=--yes
 	bun scripts/eval.ts --live $(ARGS)
 
 lint: ## Lint and typecheck
@@ -54,7 +54,7 @@ lint: ## Lint and typecheck
 	bunx next typegen
 	bunx tsc --noEmit
 
-check: lint test ## Lint + typecheck + tests: the pre-PR gate
+check: lint test ## Lint, typecheck and tests: the pre-PR gate
 
 build: ## Production build
 	bun run build

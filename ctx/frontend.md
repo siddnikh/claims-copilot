@@ -18,7 +18,8 @@
 - Money is integer paise; format with `formatInr` from `src/lib/money.ts`.
 - Shared helpers go in `src/lib/utils.ts` or a topical `src/lib/*.ts`.
 
-## Key screens (planned)
-- Queue: claims with status, progress, decision, payable, fraud flags, age.
-- Claim view: pages with their classification, extracted fields linked to source pages, line-by-line adjudication with clauses, fraud evidence, approve or override with a reason, audit trail.
-- Metrics: turnaround per stage, override rate.
+## Key screens
+- Queue `/claims` (and intake `/claims/new`): status, progress, decision, payable, signals, 15-day clock, assignment.
+- Claim view `/claims/[id]`: page rail, page viewer with source boxes, tabs Summary, Lines, Signals, Identity, History, Ask; decision bar.
+- Metrics `/metrics` with drill-down `/metrics/claims`; audit log `/audit`; users `/admin/users`.
+- Screen spec: `docs/reviews/ux.md` section 3. Overview of the screens: `docs/architecture.md` component 5.

@@ -1,19 +1,21 @@
 # Architecture
 
-This document describes the claims copilot as six components plus an audit log and evals. Where a component is already in the repository, the file is named. Where it is designed against the contracts in `src/lib/types.ts` but still being built, the section says so. The officer workbench is planned.
+This is the component reference: what each part does, where it lives, and the guarantees it gives. For the picture-first version (claim lifecycle, the grader hook path, the payable waterfall, what the model does versus what code does) read [how-it-works.md](how-it-works.md). The reasoning behind the main choices is in [decisions.md](decisions.md).
 
 ## Status at a glance
 
 | Component | Where | State |
 |---|---|---|
 | Ingestion queue | `src/lib/queue/index.ts`, `src/lib/pipeline/index.ts`, `src/app/api/jobs/*` | Built |
-| Page reading (vision model) | `src/lib/extraction` (`extractPage`, `mergeFacts`) | Contract fixed, being built |
-| Rules engine + clause interpretation seam | `src/lib/adjudication` (`adjudicate`) | Contract fixed, being built |
-| Fraud signals | `src/lib/fraud` (`detectFraud`) | Contract fixed, being built |
-| Officer workbench | `src/app/claims/*`, `src/app/metrics/` | Planned |
-| SOAP core adapter | `src/lib/core` (`getPolicy`, `submitDecision`, `getClaimStatus`) | Contract fixed, being built; `core.push` and `core.reconcile` job handlers not registered yet |
-| Audit log | `src/lib/audit.ts`, `AuditEvent` table | Built |
-| Evals | `src/lib/evals/hook.ts` (grader hook); `scripts/eval.ts` and `src/lib/evals/*` (runner over the gold set and `evals/cases`, see `evals/README.md`) | Built |
+| Page reading (vision model) | `src/lib/extraction` (`extractPageWithModel`, `mergeFacts`), prompt in `prompt.ts` | Built |
+| Rules engine | `src/lib/adjudication` (`adjudicate`, rulesets in `policies.ts`) | Built |
+| LLM clause interpretation | `src/lib/adjudication/clause-reasoning.ts` | Seam and citation check built; `interpretClause` returns `null`, so no model call is made today |
+| Fraud signals | `src/lib/fraud` (`detectFraud`) | Built |
+| Officer workbench | `src/app/(app)/claims`, `src/app/(app)/metrics`, `src/app/(app)/audit`, `src/components/claim` | Built |
+| Grounded officer chat | `src/lib/chat`, `src/app/api/claims/[id]/chat` | Built |
+| SOAP core adapter | `src/lib/core` (session, retry, `push.ts`, `handlers.ts`) | Built, including `core.push` and `core.reconcile` |
+| Audit log | `src/lib/audit.ts`, `AuditEvent` table, `scripts/verify-audit-chain.ts` | Built |
+| Evals | `src/lib/evals/hook.ts` (grader hook); `scripts/eval.ts` and `src/lib/evals/*` (see [evals/README.md](../evals/README.md)) | Built |
 
 ## Flow
 
@@ -36,7 +38,7 @@ flowchart LR
     E["adjudicate<br/>deterministic rules engine"]
     L["LLM clause interpretation<br/>(seam, quoted citation)"]
   end
-  subgraph W["Officer workbench (planned)"]
+  subgraph W["Officer workbench"]
     WQ["Queue"] --> WC["Claim view: fields to pages,<br/>lines to clauses, fraud evidence"]
     WC --> WD["Approve / override with reason"]
   end
@@ -94,9 +96,9 @@ sequenceDiagram
   RUN->>DB: one transaction: fields, line items, fraud signals, new Adjudication version, Claim ready
   G->>API: GET status_url
   API-->>G: {status: ready, result: {decision, payable_amount, fields, fraud_flags}}
-  O->>API: approve, or override with reason (workbench, planned)
+  O->>API: approve, or override with reason (workbench)
   API->>DB: OfficerAction, AuditEvent, CoreSubmission(requestId unique)
-  API->>DB: enqueue core.push
+  API->>DB: enqueue core.push (runs after a 10 s undo window)
   QS->>RUN: {jobId}
   RUN->>CORE: SubmitClaimDecision(RequestId)
   alt SESSION_EXPIRED
@@ -136,7 +138,7 @@ Fan-out uses `enqueueMany` (one insert and one batched QStash publish). `runInli
 
 ### 2. Page reading with a vision model
 
-`extractPage` sends one page (a one-page PDF or an image) to the vision model and parses the reply against `PageExtractionSchema` (zod). Each page gets a doc type (`bill`, `discharge`, `prescription`, `id`, `lab`, `other`), confidence, handwritten flag, language, patient identity, dates, diagnosis, procedure, bill number, room type and rate, printed total, and line items with a category from a fixed list. Amounts come back in rupees as printed and are converted to paise once.
+`extractPageWithModel` sends one page (a one-page PDF or an image) to the vision model and parses the reply against `PageExtractionSchema` (zod). Each page gets a doc type (`bill`, `discharge`, `prescription`, `id`, `lab`, `other`), confidence, handwritten flag, language, patient identity, dates, diagnosis, procedure, bill number, room type and rate, printed total, and line items with a category from a fixed list. For the key fields and every bill line it also returns a box on the page (`{x, y, w, h}` as 0-1 fractions) and the text as printed. Hindi and Devanagari digits are read and transliterated, with the original kept in notes. Scanned PDF pages that are a single JPEG are sent as images (`pdf-image.ts`). Amounts come back in rupees as printed and are converted to paise once.
 
 `mergeFacts` builds the claim-level `ClaimFacts`. Every scalar is a `Sourced<T>`: the value plus the `pageId` it came from. Every line carries its `pageId`. All identities seen per page are kept for cross-document checks. Duplicate copies of the same bill (same bill number and amounts, different file bytes, as in CLM007 and CLM019) are counted once.
 
@@ -157,7 +159,7 @@ The order of operations is fixed in code and reproduces all 20 gold payables (se
 7. Waiting periods 3.1 and 3.2 from the first policy start date; 3.2 is satisfied on the same calendar day 24 months later.
 8. Decide: `query` on any 7.4 document problem (payable still computed), `reject` when nothing is payable, `partial` when limits, sub-limits or co-pay cut the amount or non-payables are a large share, `approve` otherwise. The approve/partial boundary for non-payable-only claims is a working threshold of 5% of billed, inferred from gold and listed as a discovery question in `rollout.md`.
 
-**The clause interpretation seam.** Some questions are about whether a clause applies, not about arithmetic: is "renal calculus" one of the 3.2 conditions, is this admission an accident (3.1 exemption), is "patient care kit" a 5.1 item, does 5.2 exclude this treatment. The engine is designed to ask the LLM only these yes/no applicability questions, and only when the deterministic mapping has no answer. The model must return its answer with a verbatim quote from the policy wording. The engine checks that the quote is a substring of the plan's wording; if it is not, the answer is discarded and the claim goes to `query`. The engine, not the model, then applies the consequence. The quote is stored in the adjudication's citations and shown to the officer next to the line it affected.
+**The clause interpretation seam.** Some questions are about whether a clause applies, not about arithmetic: is "renal calculus" one of the 3.2 conditions, is this admission an accident (3.1 exemption), is "patient care kit" a 5.1 item, does 5.2 exclude this treatment. Today `interpretClause` returns `null` and deterministic keyword rules answer all of these for the 20 gold claims; the seam, its citation check and its fail-safes are built and tested so a model can be plugged in without touching the arithmetic. When enabled, the engine is designed to ask the LLM only these yes/no applicability questions, and only when the deterministic mapping has no answer. The model must return its answer with a verbatim quote from the policy wording. The engine checks that the quote is a substring of the plan's wording; if it is not, the answer is discarded and the claim goes to `query`. The engine, not the model, then applies the consequence. The quote is stored in the adjudication's citations and shown to the officer next to the line it affected.
 
 ### 4. Fraud signals
 
@@ -172,18 +174,30 @@ The order of operations is fixed in code and reproduces all 20 gold payables (se
 
 File hashes are stored but are not the duplicate test: the gold duplicates are byte-different and pixel-identical. Benign noise seen in gold (prescriber differs from treating doctor, drugs unrelated to diagnosis, missing lab report, one-year age rounding) is deliberately not flagged.
 
-### 5. Officer workbench (planned)
+### 5. Officer workbench
 
-A queue sorted by status and age, with progress, proposed decision, payable and fraud flags. A claim view where each extracted field and each bill line links to its source page image, each line shows billed, payable, reason and clause, and fraud signals show their evidence. Approve, or override decision or amount with a required reason, which writes an `OfficerAction` (from and to decision and paise, reason) and an audit event. A metrics page shows turnaround per stage and override rate. The eval hook already prefers `officerDecision` and `officerPayablePaise` over the copilot's values when they exist.
+Screens (all under `src/app/(app)`, components in `src/components`):
+
+1. **Queue** (`/claims`): status, stage and progress, proposed decision, payable, signals, a 15-day clock chip, assignment, filters and search. Officers can also register a claim and upload files (`/claims/new`).
+2. **Claim view** (`/claims/[id]`): page rail, page viewer and tabs (Summary, Lines, Signals, Identity, History, Ask) with a sticky decision bar. Every field, bill line, waterfall row and clause is clickable: it opens the source page and draws the stored box (labelled "approximate"), or quotes the source text when no box was located. Deep links: `?page=`, `?field=`, `?line=`, `?tab=`.
+3. **Decisions** (`POST /api/claims/[id]/decision`, `src/lib/claims/decisions.ts`): approve, override (decision and amount, reason category and a note), undo within 10 s, sign-off and return, reopen, query (with a letter preview), documents received, refer (medical, SIU, lead) and signal review. Each writes an `OfficerAction` and an audit event. A rejection, or an amount over the officer's approval limit, waits for a team lead's sign-off.
+4. **Metrics** (`/metrics`): turnaround, share within 15 days, handling time, override rate, ₹ model cost per claim, ageing with estimated delay interest, stage times, copilot versus officer agreement. Every number drills down to the claim ids it counts (`/metrics/claims`).
+5. **Audit** (`/audit`): every event in chain order with filters and CSV export, and the result of a full hash-chain check at the top.
+
+The eval hook prefers `officerDecision` and `officerPayablePaise` over the copilot's values when they exist.
 
 ### 6. SOAP core adapter
 
-`src/lib/core` wraps the four SOAP 1.1 operations: Login, GetPolicy, SubmitClaimDecision and GetClaimStatus. The core answers in 2 to 6 s, sessions last 5 minutes or 25 calls and can expire early at random, and it raises SESSION_EXPIRED, POLICY_NOT_FOUND, INVALID_REQUEST and SYSTEM_BUSY. The adapter is designed to:
+`src/lib/core` wraps the four SOAP 1.1 operations: Login, GetPolicy, SubmitClaimDecision and GetClaimStatus. The core answers in 2 to 6 s, sessions last 5 minutes or 25 calls and can expire early at random, and it raises SESSION_EXPIRED, POLICY_NOT_FOUND, INVALID_REQUEST and SYSTEM_BUSY. The adapter (`session.ts`, `retry.ts`, `push.ts`):
 
 1. Cache one session and count its calls; log in again before the limit and on SESSION_EXPIRED, then retry the same call once.
 2. Treat SYSTEM_BUSY and timeouts as retryable: the job goes back to the queue with backoff.
 3. Treat POLICY_NOT_FOUND and INVALID_REQUEST as permanent: no retry, the claim goes to `query` with the fault text.
-4. Push each officer decision with a `RequestId` (below), then reconcile with GetClaimStatus and compare the core's payable with ours.
+4. Pushes each officer decision with a `RequestId` (below), then reconciles with GetClaimStatus 60 s later and compares the core's payable with ours (`core.reconciled` or `core.mismatch`).
+5. Refuses to push anything without an officer decision in force on the latest adjudication, and refuses a rejection without a different team lead's sign-off (`pushDecision`). A query is never sent.
+6. Sends a changed decision as an amendment: the RequestId is bound to the officer action, so reopen and re-decide produces a new RequestId and the remark "Amends core ref N".
+
+`bun scripts/core-smoke.ts` exercises the live sandbox.
 
 ## Idempotency
 
@@ -192,7 +206,7 @@ Every step can run twice without a second effect.
 1. **Conditional job claiming.** `runJob` moves a job to `running` with one `updateMany` whose `where` requires `queued`, or `running` with an expired lock, and `runAfter <= now`. If zero rows change, the delivery is a duplicate and is skipped. Two QStash deliveries of the same id cannot both run.
 2. **Single transition to adjudication.** Every finishing page calls `maybeAdjudicate`. Only the update that moves `stage` from `reading_pages` to `adjudicating` gets `count === 1`, so `claim.adjudicate` is enqueued exactly once however pages interleave.
 3. **Re-runnable handlers.** Ingest skips stored URLs; a page already `done` is not re-read; adjudication replaces the claim's current fields, lines and signals in one transaction.
-4. **`CoreSubmission.requestId`** is unique in the database and is created before the first SOAP call. Every retry of that push sends the same RequestId, and the core treats a repeated RequestId as the same submission. A crash between "core accepted" and "we recorded it" is resolved by reconcile, not by a second decision.
+4. **`CoreSubmission.requestId`** is unique in the database and is created before the first SOAP call. It is derived from the claim, decision, amount and officer action (`deriveRequestId`). Every retry of that push sends the same RequestId, and the core treats a repeated RequestId as the same submission. A crash between "core accepted" and "we recorded it" is resolved by reconcile, not by a second decision.
 
 ## Money as integer paise
 
@@ -212,36 +226,20 @@ Each run of `claim.adjudicate` appends an `Adjudication` row with `engineVersion
 4. `bun scripts/verify-audit-chain.ts` recomputes every hash in TypeScript, checks the links, and prints the head (`seq:hash`). The table owner can disable triggers and recompute hashes, so the head should be exported daily to storage outside this database. Running the script with `--anchor seq:hash` then detects a rewrite of any row up to the anchored one, and a deleted tail.
 5. The migration creates a `claims_app` role with `INSERT` and `SELECT` only on `AuditEvent`. The app and worker should connect as that role and migrations as the owner (`DIRECT_URL` in `prisma.config.ts`).
 
-Events written today: `claim.received`, `claim.files_ingested`, `page.extract_failed`, `core.policy_fetched`, `claim.adjudicated`, `job.dead`, `core.submitted`, `core.submit_failed`, `core.reconciled`, `core.mismatch`. Planned: officer approve and override, clause interpretation calls.
+Event families written today: `claim.*` (received, files ingested, adjudicated, opened, assigned, retried, resubmitted), `page.extract_failed`, `core.*` (policy fetched, submitted, submit failed, push refused, reconciled, mismatch), `officer.*` (approve, override, undo, reopen, sign-off, query raised and closed, refer, signal dismissed), `chat.asked`, `auth.*`, `user.*`, `audit.exported` and `job.dead`.
 
 ## How every field links to its source page
 
-`Page` rows are keyed by document and page index. `extractPage` works on exactly one page, so everything it returns belongs to that `pageId`. `mergeFacts` keeps the `pageId` on every `Sourced` value and every `FactLine`. `processClaim` writes them to `ExtractedField.pageId` and `LineItem.pageId`; both tables also have `sourceText` or `bbox` columns for highlighting. The workbench resolves a field to its page, and the page to its document bytes, all in the same database.
+`Page` rows are keyed by document and page index. Page reading works on exactly one page, so everything it returns belongs to that `pageId`. `mergeFacts` keeps the `pageId`, box and quote on every `Sourced` value and every `FactLine`. `processClaim` writes them to `ExtractedField.pageId/bbox/sourceText` and `LineItem.pageId/bbox/sourceText`. The claim view draws the box on the page image. The workbench resolves a field to its page, and the page to its document bytes, all in the same database.
 
-## What we kept out of the LLM and why
+## What is kept out of the LLM, and how an officer can trust a number
 
-The model reads pages and, through the seam, answers narrow applicability questions with a quote. Everything below is plain TypeScript:
-
-1. **All arithmetic.** Room caps, proportional deductions, rounding, sub-limits, co-pay, totals. A model can be off by a rupee in ways that look right; gold requires per-line half-up rounding that only code applies reliably.
-2. **Rule ordering.** Non-payables, then 4.1/4.2, then 4.3, then 6.1. Order changes the result (CLM013: cap then co-pay gives 24,000).
-3. **Thresholds and limits.** Plan limits, the 5% approve/partial threshold, the age 61 boundary. These are configuration in a versioned ruleset, not prompt text.
-4. **Waiting periods.** Date arithmetic against the first policy start date, inclusive on the boundary day.
-5. **The final decision.** approve, partial, reject or query follows from the computed amounts and the fraud signals by fixed rules.
-6. **Fraud checks.** Date order, line-sum versus printed total, cross-claim duplicates, identity comparison.
-
-The reasons: the same input must give the same number every time (replay), the number must be explainable line by line to an officer and an auditor, a policy change must be a reviewable code diff with eval results, and none of these should drift when the model version changes.
-
-## How an officer can trust a number
-
-1. **Line-level reason.** Every bill line shows billed, payable, the reason in plain words ("Room rent capped at ₹5,000/day x 6 days"), and the clause.
-2. **Clause and quoted text.** Each clause links to the plan's wording. Where the LLM decided applicability, its verbatim quote is shown and was checked against the wording.
-3. **Source page.** Every field and line opens the page it was read from.
-4. **Deterministic replay.** Given the stored page extractions and member record, `adjudicate` gives the same result. Any past number can be re-derived.
-5. **Versioned ruleset.** The adjudication records which engine and ruleset produced it.
-6. **Eval scores on the gold set.** The engine is checked against the 20 gold claims (decision, payable, flags, fields). The ground-truth analysis reproduces all 20 gold payables by hand, and `make eval-fake` scores the code on every change; each result file records the ruleset version and gold set it ran against (`evals/README.md`).
+Both are answered with diagrams and code pointers in [how-it-works.md](how-it-works.md#5-what-the-model-does-and-what-code-does) and [walkthrough.md](walkthrough.md).
 
 ## Known gaps
 
 1. The eval hook resubmits a claim that previously failed by keeping the claim row and deleting only its documents and jobs, so the failed run's audit events stay. The `claims_app` role exists after migration, but it has no login and the deployment still connects as the owner; switching `DATABASE_URL` to a `claims_app` login is a deployment step.
-2. `docker-compose.yml` runs Postgres only. A full on-prem compose (app, job worker, model endpoint) is not built.
-3. `core.push` and `core.reconcile` are declared job kinds without handlers.
+2. LLM clause interpretation is a seam only (`interpretClause` returns `null`). Applicability is decided by deterministic keyword rules.
+3. The on-prem compose (`docker-compose.onprem.yml`) runs Postgres and the app; it does not include a self-hosted model endpoint. Model calls go to `ANTHROPIC_BASE_URL`.
+4. GetPolicy returns no remaining sum-insured balance, so the 1.3 cap uses the full sum insured.
+5. PDFs that are not single-image scans show "open the original file" instead of a rendered page in the claim view.

@@ -35,4 +35,4 @@ Money is integer paise. Claim (externalId = the client's claim id), Document (ra
 - `data/policies/*.txt`: policy wordings (Smart, Family, Senior).
 
 ## Integrations (env var names)
-DATABASE_URL, ANTHROPIC_API_KEY, CORE_SOAP_URL, CORE_USERNAME, CORE_PASSWORD, QSTASH_TOKEN, QSTASH_CURRENT_SIGNING_KEY, QSTASH_NEXT_SIGNING_KEY, APP_BASE_URL, EVAL_HOOK_ENABLED. Optional, off when empty: QSTASH_VERIFY_DISABLED, EVAL_HOOK_TOKEN, EVAL_HOOK_UNTIL, EVAL_ALLOWED_FILE_HOSTS, EVAL_RESET_ON_NEW_SUBMISSION, EVAL_HOOK_CORE_HOSTS, EVAL_PUBLIC_BASE_URL (see .env.example).
+DATABASE_URL, ANTHROPIC_API_KEY, CORE_SOAP_URL, CORE_USERNAME, CORE_PASSWORD, QSTASH_TOKEN, QSTASH_CURRENT_SIGNING_KEY, QSTASH_NEXT_SIGNING_KEY, APP_BASE_URL, EVAL_HOOK_ENABLED, SESSION_SECRET. Every variable, including the optional ones (inference residency, extraction effort, eval hook protections), is listed with a comment in `.env.example`; on-prem values are in `.env.onprem.example`.
