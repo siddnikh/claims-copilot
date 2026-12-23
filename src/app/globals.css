@@ -21,6 +21,21 @@
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-destructive-muted: var(--destructive-muted);
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-success-muted: var(--success-muted);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-warning-muted: var(--warning-muted);
+  --color-highlight: var(--highlight);
+  --color-highlight-border: var(--highlight-border);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
@@ -38,18 +53,85 @@
   --card-foreground: oklch(0.145 0 0);
   --popover: oklch(1 0 0);
   --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
   --secondary: oklch(0.97 0 0);
   --secondary-foreground: oklch(0.205 0 0);
   --muted: oklch(0.97 0 0);
   --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
   --border: oklch(0.922 0 0);
   --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
+
+  /* One accent: T3 Code's royal blue at hue 264 (pingdotgg/t3code apps/web/src/index.css). No gradients. */
+  --primary: oklch(0.488 0.217 264);
+  --primary-foreground: oklch(0.985 0 0);
+  --ring: oklch(0.488 0.217 264);
+
+  /* Selected row, active field, hover on primary-tinted items */
+  --accent: oklch(0.965 0.018 264);
+  --accent-foreground: oklch(0.38 0.17 264);
+
+  /* Source highlight on the page viewer */
+  --highlight: oklch(0.488 0.217 264 / 0.12);
+  --highlight-border: oklch(0.488 0.217 264);
+
+  /* Decisions and signals: text, icons, outlines and small tinted badges only, never large fills */
+  --success: oklch(0.52 0.13 150);
+  --success-foreground: oklch(0.985 0 0);
+  --success-muted: oklch(0.96 0.03 150);
+  --warning: oklch(0.56 0.13 65);
+  --warning-foreground: oklch(0.985 0 0);
+  --warning-muted: oklch(0.96 0.04 85);
+  --destructive: oklch(0.577 0.245 27.325);
+  --destructive-foreground: oklch(0.985 0 0);
+  --destructive-muted: oklch(0.96 0.025 25);
+
+  /* Charts: one hue ramp plus a neutral comparison series */
+  --chart-1: oklch(0.488 0.217 264);
+  --chart-2: oklch(0.62 0.16 264);
+  --chart-3: oklch(0.74 0.11 264);
+  --chart-4: oklch(0.85 0.06 264);
+  --chart-5: oklch(0.556 0 0);
+}
+
+.dark {
+  color-scheme: dark;
+  --background: oklch(0.145 0 0);
+  --foreground: oklch(0.985 0 0);
+  --card: oklch(0.205 0 0);
+  --card-foreground: oklch(0.985 0 0);
+  --popover: oklch(0.205 0 0);
+  --popover-foreground: oklch(0.985 0 0);
+  --secondary: oklch(0.269 0 0);
+  --secondary-foreground: oklch(0.985 0 0);
+  --muted: oklch(0.269 0 0);
+  --muted-foreground: oklch(0.708 0 0);
+  --border: oklch(1 0 0 / 10%);
+  --input: oklch(1 0 0 / 15%);
+
+  --primary: oklch(0.571 0.21 264);
+  --primary-foreground: oklch(0.985 0 0);
+  --ring: oklch(0.571 0.21 264);
+
+  --accent: oklch(0.27 0.05 264);
+  --accent-foreground: oklch(0.86 0.07 264);
+
+  --highlight: oklch(0.62 0.2 264 / 0.22);
+  --highlight-border: oklch(0.68 0.17 264);
+
+  --success: oklch(0.72 0.15 150);
+  --success-foreground: oklch(0.145 0 0);
+  --success-muted: oklch(0.28 0.05 150);
+  --warning: oklch(0.79 0.14 75);
+  --warning-foreground: oklch(0.145 0 0);
+  --warning-muted: oklch(0.29 0.05 75);
+  --destructive: oklch(0.704 0.191 22.216);
+  --destructive-foreground: oklch(0.145 0 0);
+  --destructive-muted: oklch(0.29 0.06 25);
+
+  --chart-1: oklch(0.571 0.21 264);
+  --chart-2: oklch(0.68 0.17 264);
+  --chart-3: oklch(0.46 0.15 264);
+  --chart-4: oklch(0.36 0.1 264);
+  --chart-5: oklch(0.708 0 0);
 }
 
 @layer base {
@@ -58,5 +140,8 @@
   }
   body {
     @apply bg-background text-foreground;
+  }
+  :root {
+    color-scheme: light;
   }
 }

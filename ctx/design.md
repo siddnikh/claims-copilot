@@ -4,7 +4,9 @@
 A calm, dense, professional work tool for people who process claims all day. Trust comes from showing sources, not from decoration.
 
 ## Visual direction
-shadcn (base-nova style, neutral base) with one accent colour. The accent is undecided; it will be set after a TasteLab round. No gradients. Tabular numbers for money. INR formatted en-IN (₹1,23,456).
+shadcn (base-nova style, neutral base) with one accent colour: T3 Code's royal blue at oklch hue 264 (`--primary`, light and dark in `src/app/globals.css`). No gradients. Tabular numbers for money. INR formatted en-IN (₹1,23,456) through `formatInr`; dates as "14 Dec 2026" in India time through `src/lib/format.ts`.
+
+Status colours (`success`, `warning`, `destructive`, each with `-muted`) are only text, icons, outlines and small tinted badges, always paired with an icon or word. Partial decisions are neutral, not warnings. Every claim shows exactly one `StatusChip`.
 
 ## Tone of voice
 Plain and specific. "Room rent capped at ₹5,000/day (clause 4.1)" rather than "Adjustment applied".

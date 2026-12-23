@@ -40,6 +40,10 @@ const nextConfig: NextConfig = {
       { source: "/api/:path*", headers: [{ key: "Cache-Control", value: "no-store" }] },
     ];
   },
+  experimental: {
+    // forbidden() renders src/app/forbidden.tsx when a signed-in user's role is not allowed.
+    authInterrupts: true,
+  },
   turbopack: {
     rules: {
       "*.css": {

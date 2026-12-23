@@ -23,6 +23,20 @@ enum Decision {
   query
 }
 
+enum Role {
+  officer
+  team_lead
+  admin
+}
+
+// Officer-side state, separate from the pipeline's ClaimStatus.
+enum WorkflowState {
+  none
+  awaiting_documents
+  pending_signoff
+  referred
+}
+
 enum JobStatus {
   queued
   running
@@ -52,6 +66,12 @@ model Claim {
   officerPayablePaise Int?
   officerId         String?
   submissionHash    String?
+  assignedToId      String?
+  assignedTo        User?       @relation("ClaimAssignee", fields: [assignedToId], references: [id], onDelete: SetNull)
+  assignedAt        DateTime?
+  workflowState     WorkflowState @default(none)
+  // When the member first reported the claim; delay interest runs from here, the 15-day SLA from receivedAt.
+  intimatedAt       DateTime?
   receivedAt        DateTime    @default(now())
   readyAt           DateTime?
   decidedAt         DateTime?
@@ -71,6 +91,7 @@ model Claim {
 
   @@index([status, receivedAt])
   @@index([totalBilledPaise])
+  @@index([assignedToId, status])
 }
 
 model Document {
@@ -194,6 +215,9 @@ model OfficerAction {
   fromPaise    Int?
   toPaise      Int?
   reason       String?
+  reasonCategory String?
+  // Disputed line positions, deficiency-letter items, referral target.
+  details      Json?
   createdAt    DateTime  @default(now())
 
   @@index([claimId])
@@ -272,4 +296,27 @@ model LlmCall {
 
   @@index([claimId])
   @@index([step])
+}
+
+model User {
+  id                 String    @id @default(cuid())
+  email              String    @unique
+  name               String
+  employeeId         String?
+  role               Role      @default(officer)
+  approvalLimitPaise Int?
+  passwordHash       String?
+  inviteTokenHash    String?   @unique
+  inviteExpiresAt    DateTime?
+  active             Boolean   @default(true)
+  // Bumped on deactivation, role change or password reset; sessions carrying an older value are rejected.
+  sessionVersion     Int       @default(0)
+  preferences        Json      @default("{}")
+  tourSeenAt         DateTime?
+  lastSignInAt       DateTime?
+  lastActiveAt       DateTime?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  assignedClaims     Claim[]   @relation("ClaimAssignee")
 }
