@@ -6,7 +6,7 @@ No LLM touches money. Every rupee is computed by pure TypeScript from `ClaimFact
 
 | File | Role |
 |---|---|
-| `src/lib/adjudication/policies.ts` | Rulesets (SMART, FAMILY, SENIOR) as data: clause text, room limits, conditions, non-payables, exclusions, waiting periods, sub-limits, co-pays, claim types, decision threshold. `RULESET_VERSION`. |
+| `src/lib/adjudication/policies.ts` | Rulesets (SMART, FAMILY, SENIOR) as data: clause text, room limits, conditions, non-payables, exclusions, waiting periods, sub-limits, co-pays, claim types, decision threshold, rule profile. `RULESET_VERSION`. |
 | `src/lib/adjudication/engine.ts` | `adjudicateFacts(facts, fraud, ruleset, options)`: pure, synchronous. `ENGINE_VERSION`. |
 | `src/lib/adjudication/index.ts` | `adjudicate(facts, fraud)`: picks the ruleset from `facts.member.plan`, asks the clause-reasoning seam about ambiguous lines, calls the engine. |
 | `src/lib/adjudication/clause-reasoning.ts` | Seam for future LLM clause interpretation (`interpretClause`, which returns `null` today) and `verifyInterpretation`, which checks that a returned citation is verbatim clause text. |
@@ -15,13 +15,13 @@ No LLM touches money. Every rupee is computed by pure TypeScript from `ClaimFact
 | `src/lib/claim-utils.ts` | Shared helpers: calendar dates, half-up rounding in paise, text normalisation, duplicate bill-page detection. |
 | `src/lib/adjudication/fixtures.ts` | Test-only: converts `data/gold/annotations/CLMxxx.json` into `ClaimFacts`, plus a synthetic-claim builder. |
 
-Tests: `bun test src/lib/adjudication src/lib/fraud`. The gold test asserts, for all 20 claims, the exact payable, billed amount, decision, that gold clause ids are cited, and the fraud signals.
+Tests: `bun test src/lib/adjudication src/lib/fraud`. The gold test asserts, for all 20 claims, the exact payable, billed amount, decision, that gold clause ids are cited, and the fraud signals. `profiles.test.ts` covers each rule profile flag and the query categories.
 
 ## Order of rules
 
 1. **Billed amount.** Billed is the sum of the line items, never the printed total (CLM008: printed 97,250, billed 57,250). A bill page whose line content matches an earlier page (and whose bill number matches, when both have one) is the same bill submitted twice. Its lines get billed 0, payable 0, and a reason naming the original line, so the bill counts once (CLM007, CLM019).
 2. **Guards that send the claim to `query` with payable 0.** These fire when there is no member record, no ruleset for the plan, a claim type the ruleset does not configure, or no line items.
-3. **Non-payables (5.1), removed first at 100%.** A deterministic keyword matcher over the line description decides: admission kit, toiletries, attendant, documentation, gloves, diet for attendant, telephone, cosmetic. It overrides the extraction category in both directions. A line called "Gloves" but categorised `consumable` is still non-payable. A line the extraction model marked `non_payable` that matches no listed item is still removed, but it is recorded as `decidedBy: "extraction_category"` with a reason asking the officer to confirm. A verified clause-reasoning answer can decide `other` and unlisted `non_payable` lines (`decidedBy: "clause_reasoning"`). Every line records `decidedBy`.
+3. **Non-payables (5.1), removed first at 100%.** A deterministic keyword matcher over the line description decides: admission kit, toiletries, attendant, documentation, gloves, diet for attendant, telephone, cosmetic. It overrides the extraction category in both directions. A line called "Gloves" but categorised `consumable` is still non-payable. A line the extraction model marked `non_payable` that matches no listed item is still removed, but it is recorded as `decidedBy: "extraction_category"` with a reason asking the officer to confirm. The `irdai-strict` profile pays such a line instead (see [Rule profiles](#rule-profiles)). A verified clause-reasoning answer can decide `other` and unlisted `non_payable` lines (`decidedBy: "clause_reasoning"`). Every line records `decidedBy`.
 4. **Room rent cap (4.1).** The per-day rate (line rate, else amount ÷ quantity, else the bill's room rate) is compared with the plan limit: Smart 1% / 2% of sum insured (normal / ICU), Family 6,000 / 12,000, Senior 5,000 / 10,000. A rate above the limit is paid at limit × days. A rate equal to the limit is not capped (CLM001, 006, 011, 012, 020). ICU is detected from the line category, the description, or the bill's room type.
 5. **Proportionate deduction (4.2).** Nursing, doctor, surgeon, anaesthetist and OT lines are paid at limit ÷ charged rate. Pharmacy, implants, consumables, diagnostics and other lines are not reduced (CLM003, 005, 008, 010, 015, 016, 019). When there are several room lines, the ratio is total room payable ÷ total room charged.
 6. **Rounding.** Each pro-rated line is rounded half-up to the rupee, and the lines are then summed. This uses exact BigInt arithmetic, never floats. CLM010 and CLM015 rule out rounding only the total, CLM008 rules out floor, and CLM005 and CLM019 rule out ceiling.
@@ -30,13 +30,14 @@ Tests: `bun test src/lib/adjudication src/lib/fraud`. The gold test asserts, for
    - 3.2: cataract, inguinal hernia, knee replacement, hysterectomy and kidney stones are covered from start + 24 months. The anniversary day itself is covered (CLM016: start 2024-10-16, admission 2026-10-16, paid). A start on 29 Feb clamps to 28 Feb.
    - Condition matching is deterministic keyword matching over the structured diagnosis and procedure fields (cataract, phaco, IOL, H25/H26; inguinal, hernioplasty; TKR, TKA; hysterectomy, TAH, LAVH; renal calculus, PCNL, URS, RIRS, ESWL, N20 and others). Umbilical, incisional, hiatus and femoral hernias are not 3.2. Model `notes` are free text for the officer, and they never feed condition matching, exclusions or the bilateral cataract cap. A match is ignored when the same clause negates it. For example, "No history of trauma or injury", "fracture ruled out" and "denies any accident" do not count.
 8. **Sub-limits (4.3), after all line deductions.** The cataract cap is per eye: Smart 40,000, Family 35,000, Senior 30,000, and twice that when the text says bilateral or both eyes. Proven by CLM012, 013, 016, 018 and 020. CLM016 applies 4.2 first and then the cap.
-9. **Co-pay (6.1), last.** Smart takes 10% when the patient is aged 61 or more at admission. Senior takes 20% always (CLM009, 013, 014, 018). Family has none. The co-pay is rounded half-up to the rupee. CLM013 and CLM018 show it applies after the sub-limit: min(admissible, 30,000) × 0.8 = 24,000.
+9. **Co-pay (6.1).** Smart takes 10% when the patient is aged 61 or more at admission. Senior takes 20% always (CLM009, 013, 014, 018). Family has none. The co-pay is rounded half-up to the rupee. CLM013 and CLM018 show it applies after the sub-limit: min(admissible, 30,000) × 0.8 = 24,000.
+10. **Sum insured (1.3), last.** The payable is capped at `member.availableSumInsuredPaise` (the balance left this policy year) when the caller supplies it, else at the sum insured. A sum insured of 0 (missing from the core) skips the cap. A capped claim is `partial`, with the step "Capped at the sum insured INR … (clause 1.3)". Every gold payable is below its sum insured, and `gold.test.ts` asserts it. GetPolicy returns no balance today, so `availableSumInsuredPaise` is always unknown until the core adapter fills it.
 
 ## Decision
 
 | Decision | Rule |
 |---|---|
-| `query` | Any of: a high-severity fraud signal (7.4), including the extraction trust signals below; a guard from step 2; a missing admission date; a clause-reasoning answer whose citation fails verification, whose confidence is below 0.7, or that says "payable" for a line the rules hold as non-payable. The payable is still computed (CLM008, CLM016). |
+| `query` | Any of: a high-severity fraud signal (7.4), including the extraction trust signals below; a guard from step 2; a missing admission date; under `irdai-strict`, an unknown sum insured balance; a clause-reasoning answer whose citation fails verification, whose confidence is below 0.7, or that says "payable" for a line the rules hold as non-payable. The payable is still computed (CLM008, CLM016). |
 | `reject` | Payable is 0, for example from a waiting period or an exclusion. |
 | `approve` | Payable equals billed, or the only reduction is non-payables at or below `decision.approveMaxNonPayableRatio` of billed. |
 | `partial` | Anything else: 4.1/4.2, 4.3 or 6.1 reduced the amount, or the non-payables are above the threshold. |
@@ -44,6 +45,32 @@ Tests: `bun test src/lib/adjudication src/lib/fraud`. The gold test asserts, for
 **Approve/partial threshold: 5%** (`approveMaxNonPayableRatio: 0.05`, inclusive). Gold only bounds it. Approve is seen at up to 1.54% (CLM017, 2,050 of 133,450), and partial is seen at 9.12% (CLM002, 3,000 of 32,900). An absolute cut between 2,050 and 3,000 would fit the gold set equally well. 5% of billed is the simplest rule consistent with all 20 claims. It is one ruleset number, so claims 21 to 60 can move it.
 
 Reasons follow the gold wording. They start with the fraud messages ("Bill total does not match its line items (clause 7.4)"), then the sub-limit and co-pay reasons ("Cataract sub-limit INR 40,000 (clause 4.3)", "Co-pay 20% (clause 6.1)"). When neither applies, the reason is "Payable as per policy".
+
+### Query reason categories
+
+`result.queryReasons` lists why a claim is on query, each with a category. It is empty when the decision is not `query`. The `decision` and `reasons` values are unchanged; `reasons` still starts with the same messages. Only `document_deficiency` reasons may produce an external deficiency letter (legal review F8).
+
+| Category | Reasons |
+|---|---|
+| `internal_review` | Every high-severity signal (fraud checks and extraction trust signals, including unreadable pages); a clause-reasoning answer that fails verification, is below 0.7 confidence, or says "payable" for a held line; a missing first policy start date; an unknown sum insured balance under `irdai-strict`. |
+| `document_deficiency` | No admission date; no bill line items. |
+| `system` | The core could not return the policy, or the member record is missing; no ruleset for the plan; a claim type the ruleset does not configure. |
+
+Results stored before engine 1.2.0 have no `queryReasons`.
+
+## Rule profiles
+
+A `RuleProfile` in `policies.ts` holds the settings where the gold set's conventions and a strict reading of IRDAI rules differ (`docs/reviews/legal.md` F4 and F6). `rulesetForPlan(plan, profile)` and `adjudicate(facts, fraud, profile)` take one; both default to `GOLD_PROFILE`. A non-default profile is appended to the ruleset version, for example `SMART@2026-12-23.2+irdai-strict`, so each stored adjudication records which settings produced it.
+
+| Flag | `gold` (default) | `irdai-strict` | Why |
+|---|---|---|---|
+| `unlistedNonPayable` | `"remove"`: removed, officer to confirm | `"pay_and_check"`: paid in full, with a low-severity `possible_non_payable` notice; no query | PPMC Section 2 para 16.3: no deductions outside the listed exclusions (F4.1) |
+| `nonPayables.itemExceptions` | `false`: every "gloves" line is non-payable | `true`: `NonPayableItem.payableWhen` applies, so sterile or surgical gloves are paid; plain, unsterile and non-sterile gloves are not | Standard non-medical items list I (F4.2) |
+| `proportionate.applyOnIcu` | `true`: a capped ICU room pro-rates nursing, doctor, surgeon, anaesthetist and OT | `false`: the ICU room is still capped at its limit, but nothing else is reduced | IRDAI/HLT/REG/CIR/151/06/2020 (F4.3) |
+| `sumInsured.cap` | `true` | `true` | Clause 1.3 (F6) |
+| `sumInsured.unknownBalance` | `"assume_sum_insured"` | `"query"` (internal review) | F6. Because GetPolicy returns no balance, every `irdai-strict` claim queries until the core adapter supplies `availableSumInsuredPaise` |
+
+On the 20 gold claims, `irdai-strict` changes no payable and no decision except through the unknown-balance query (`profiles.test.ts`). CLM001's "Gloves" line names no sterility, so it stays non-payable. The 2020 circular's second condition, no proportionate deduction at hospitals without room-category billing, is not modelled, because no extracted fact says how a hospital bills.
 
 ## Age at admission
 

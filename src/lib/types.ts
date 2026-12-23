@@ -76,6 +76,9 @@ export type Member = {
   dateOfBirth: string;
   sumInsuredPaise: number;
   firstPolicyStartDate: string;
+  // Sum insured left in the current policy year (after earlier claims, plus any bonus or restoration).
+  // GetPolicy does not return it today, so it is unknown unless a caller fills it.
+  availableSumInsuredPaise?: number | null;
 };
 
 // One value plus the page it came from, so every number in the UI links to its source.
@@ -134,6 +137,13 @@ export type LineDecision = {
   clauses: string[];
 };
 
+export const QUERY_CATEGORIES = ["internal_review", "document_deficiency", "system"] as const;
+// internal_review: an officer must look (signal, unverified clause answer, core data to confirm).
+// document_deficiency: a document or field is missing; the only kind that may produce an external letter.
+// system: the claim cannot be priced for a technical or configuration reason (core fault, no ruleset).
+export type QueryCategory = (typeof QUERY_CATEGORIES)[number];
+export type QueryReason = { category: QueryCategory; message: string };
+
 export type AdjudicationResult = {
   decision: DecisionKind;
   payablePaise: number;
@@ -145,6 +155,8 @@ export type AdjudicationResult = {
   reasons: string[];
   // Informational signals from the engine (low severity): shown to the officer, never a fraud flag.
   notices: FraudSignalResult[];
+  // Why the claim is on query, by category; empty when it is not. Absent on results stored before engine 1.2.0.
+  queryReasons?: QueryReason[];
   engineVersion: string;
   rulesetVersion: string;
 };
