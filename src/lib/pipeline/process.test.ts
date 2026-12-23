@@ -1,9 +1,13 @@
-import { describe, expect, test } from "bun:test";
-import type { Claim, Page } from "@/generated/prisma/client";
+import { afterAll, beforeEach, describe, expect, test } from "bun:test";
+import type { Claim, Page, Prisma } from "@/generated/prisma/client";
 import { adjudicate } from "@/lib/adjudication";
 import { loadAnnotation as loadAdjudicationAnnotation, memberFromCore } from "@/lib/adjudication/fixtures";
 import { annotationToExtractions, loadAnnotation, loadGoldSet } from "@/lib/extraction/gold";
-import { buildClaimFacts } from "./process";
+import { db } from "@/lib/db";
+import { configureCore } from "@/lib/core";
+import { MockCore } from "@/lib/core/testing/mock-core";
+import { buildClaimFacts, processClaim } from "./process";
+import { prefetchPolicy, resolveMember } from "./policy";
 
 const CLAIM = "CLM001";
 const gold = loadGoldSet().get(CLAIM)!;
@@ -52,5 +56,103 @@ describe("buildClaimFacts: pages that could not be read", () => {
       return { ...p, extraction: old } as Page;
     });
     expect(buildClaimFacts(claim, legacy, member).unreadablePageIds).toEqual([]);
+  });
+});
+
+// Uses the local Postgres from .env; every claim created here is a TEST-PROCESS- claim deleted afterwards.
+let mock: MockCore;
+const created: string[] = [];
+
+beforeEach(() => {
+  mock?.stop();
+  mock = MockCore.start();
+  configureCore({
+    url: mock.url,
+    username: "sandbox",
+    password: "starr-sandbox",
+    timeoutMs: 2_000,
+    retry: { maxAttempts: 3, totalBudgetMs: 2_000, baseDelayMs: 5, maxDelayMs: 20 },
+  });
+});
+
+afterAll(async () => {
+  mock?.stop();
+  if (created.length) await db.claim.deleteMany({ where: { id: { in: created } } });
+});
+
+const MEMBER = {
+  policyNumber: "STH2400074",
+  plan: "SMART",
+  memberName: "Geeta Menon",
+  age: 52,
+  gender: "F",
+  dateOfBirth: "1974-03-09",
+  sumInsuredPaise: 50_000_000,
+  firstPolicyStartDate: "2024-01-20",
+};
+
+async function makeClaim(policyNumber: string, member?: typeof MEMBER) {
+  const claim = await db.claim.create({
+    data: {
+      externalId: `TEST-PROCESS-${crypto.randomUUID()}`,
+      policyNumber,
+      status: "processing",
+      stage: "adjudicating",
+      member: member as Prisma.InputJsonValue | undefined,
+    },
+  });
+  created.push(claim.id);
+  return claim;
+}
+
+const auditTypes = async (claimId: string) => (await db.auditEvent.findMany({ where: { claimId }, orderBy: { createdAt: "asc" } })).map((e) => e.type);
+
+describe.skipIf(!process.env.DATABASE_URL)("processClaim and the core", () => {
+  test("POLICY_NOT_FOUND gives a ready claim with decision query after one core call", async () => {
+    const claim = await makeClaim("STH0000000");
+    await processClaim(claim.id);
+
+    const after = await db.claim.findUniqueOrThrow({ where: { id: claim.id }, include: { adjudications: true } });
+    expect(after).toMatchObject({ status: "ready", stage: "ready", decision: "query", payablePaise: 0, member: null, error: null });
+    expect(JSON.stringify(after.adjudications[0].citations)).toContain("POLICY_NOT_FOUND");
+    expect(mock.calls.GetPolicy).toBe(1);
+    expect(await auditTypes(claim.id)).toEqual(["core.policy_fault", "claim.adjudicated"]);
+  });
+
+  test("a member prefetched during ingest is reused without calling the core", async () => {
+    const claim = await makeClaim("STH2400074");
+    await prefetchPolicy(claim);
+    expect(mock.calls.GetPolicy).toBe(1);
+    const stored = await db.claim.findUniqueOrThrow({ where: { id: claim.id } });
+    expect(stored.member).toMatchObject({ policyNumber: "STH2400074", plan: "SMART" });
+
+    await processClaim(claim.id);
+    expect(mock.calls.GetPolicy).toBe(1);
+    expect((await db.claim.findUniqueOrThrow({ where: { id: claim.id } })).status).toBe("ready");
+  });
+
+  test("a snapshot for a different policy number is not reused", async () => {
+    const claim = await makeClaim("STH0000000", MEMBER);
+    const resolved = await resolveMember(claim);
+    expect(resolved.member).toBeNull();
+    expect(resolved.fault?.code).toBe("POLICY_NOT_FOUND");
+    expect(mock.calls.GetPolicy).toBe(1);
+  });
+
+  test("a permanent fault seen by the prefetch is not fetched again", async () => {
+    const claim = await makeClaim("STH0000000");
+    await prefetchPolicy(claim);
+    await processClaim(claim.id);
+    expect(mock.calls.GetPolicy).toBe(1);
+    expect((await db.claim.findUniqueOrThrow({ where: { id: claim.id } })).decision).toBe("query");
+  });
+
+  test("a retryable core failure still throws so the job retries", async () => {
+    mock.busyAlways = true;
+    const claim = await makeClaim("STH2400074");
+    await prefetchPolicy(claim);
+    expect(await auditTypes(claim.id)).toEqual(["core.policy_prefetch_failed"]);
+    await expect(processClaim(claim.id)).rejects.toThrow();
+    expect((await db.claim.findUniqueOrThrow({ where: { id: claim.id } })).status).toBe("processing");
   });
 });

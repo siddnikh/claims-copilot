@@ -1,11 +1,11 @@
 import { db } from "@/lib/db";
 import { audit } from "@/lib/audit";
 import { mergeFacts } from "@/lib/extraction";
-import { getPolicy } from "@/lib/core";
+import { resolveMember } from "@/lib/pipeline/policy";
 import { detectFraud, reportedFraudFlags } from "@/lib/fraud";
 import { hookFields } from "@/lib/evals/hook";
 import { adjudicate } from "@/lib/adjudication";
-import { extractionTrustSignals } from "@/lib/adjudication/engine";
+import { extractionTrustSignals, unadjudicable } from "@/lib/adjudication/engine";
 import type { ClaimFacts, Member } from "@/lib/types";
 import type { Claim, Page, Prisma } from "@/generated/prisma/client";
 
@@ -20,14 +20,15 @@ export function buildClaimFacts(claim: Claim, pages: Page[], member: Member | nu
 
 export async function processClaim(claimId: string) {
   const claim = await db.claim.findUniqueOrThrow({ where: { id: claimId } });
-  const pages = await db.page.findMany({ where: { claimId }, orderBy: [{ documentId: "asc" }, { pageIndex: "asc" }] });
+  const pages = await db.page.findMany({ where: { claimId }, omit: { bytes: true }, orderBy: [{ documentId: "asc" }, { pageIndex: "asc" }] });
 
-  const member = await getPolicy(claim.policyNumber);
-  await audit(claimId, "core", "core.policy_fetched", json(member));
+  const { member, fault } = await resolveMember(claim);
 
-  const facts = buildClaimFacts(claim, pages, member);
+  const facts = buildClaimFacts(claim, pages.map((p) => ({ ...p, bytes: null })), member);
   const fraud = [...(await detectFraud(facts)), ...extractionTrustSignals(facts)];
-  const result = await adjudicate(facts, fraud);
+  const result = fault
+    ? unadjudicable(facts, `Core system could not return the policy (${fault.code}): ${fault.faultstring}`)
+    : await adjudicate(facts, fraud);
   const fraudFlags = reportedFraudFlags(fraud);
 
   await db.$transaction([
