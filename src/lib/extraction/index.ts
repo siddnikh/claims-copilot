@@ -14,12 +14,16 @@ export { mergeExtractedPages, readExtractedPages, findDuplicateBillPages } from 
 export type { ExtractedPage, DuplicateBillPage } from "@/lib/extraction/merge";
 
 export const EXTRACTION_MODEL = process.env.EXTRACTION_MODEL || "claude-opus-5-5";
-// Every page is read at low effort first. Output (mostly thinking) is most of the cost and latency, and ID cards,
-// prescriptions, lab reports and clean bills read fine at low. A page that fails the deterministic checks in
-// escalationReasons is re-read at medium, where the model re-checks dense, skewed bill tables against their total.
-export const EXTRACTION_EFFORT = (process.env.EXTRACTION_EFFORT as Effort | undefined) || "low";
+// Medium by default: dense, skewed bill tables benefit from the model re-checking its line sum against the printed
+// total. EXTRACTION_EFFORT=low-first reads every page at low and re-reads at EXTRACTION_ESCALATION_EFFORT (default
+// medium) only the pages that fail the deterministic checks in escalationReasons. On a 9-page live sample it matched
+// medium's accuracy but cost about 12% more, because medium thought little on those pages; re-measure on harder pages.
+const EFFORT_ENV = process.env.EXTRACTION_EFFORT;
+const LOW_FIRST = EFFORT_ENV === "low-first";
+export const EXTRACTION_EFFORT: Effort = LOW_FIRST ? "low" : (EFFORT_ENV as Effort | undefined) || "medium";
 const ESCALATION_ENV = process.env.EXTRACTION_ESCALATION_EFFORT;
-export const EXTRACTION_ESCALATION_EFFORT: Effort | null = ESCALATION_ENV === "none" ? null : ((ESCALATION_ENV as Effort | undefined) || "medium");
+export const EXTRACTION_ESCALATION_EFFORT: Effort | null =
+  ESCALATION_ENV === "none" ? null : (ESCALATION_ENV as Effort | undefined) || (LOW_FIRST ? "medium" : null);
 const EFFORT_RANK: Record<Effort, number> = { low: 0, medium: 1, high: 2 };
 const MAX_TOKENS = 16_000;
 const RETRY_MAX_TOKENS = 32_000;
@@ -30,7 +34,8 @@ const SUM_TOLERANCE_RUPEES = 1;
 const PDF_SCAN_AS_IMAGE = !/^(0|false|no)$/i.test(process.env.EXTRACTION_PDF_AS_IMAGE ?? "");
 
 // The API rejects structured-output schemas with more than 16 nullable or union-typed properties, and the page schema
-// has more. Free-text fields go on the wire as plain strings with "" for absent; normalizeExtraction maps "" to null,
+// has more. accident_history stays nullable because the prompt asks for null and it decides the waiting-period waiver.
+// Free-text fields go on the wire as plain strings with "" for absent; normalizeExtraction maps "" to null,
 // so the normalized result is unchanged. Every wire value is also a valid PageExtraction.
 export const MAX_SCHEMA_UNIONS = 16;
 const absentAsEmpty = z.string().describe('Empty string "" when not printed on this page.');
@@ -39,6 +44,7 @@ export const PageExtractionWireSchema = PageExtractionSchema.extend({
   procedure: absentAsEmpty,
   room_type: absentAsEmpty,
   notes: z.string().describe('Empty string "" when there is nothing to report.'),
+  instructions_quote: absentAsEmpty,
 });
 
 export type ExtractPageInput = {

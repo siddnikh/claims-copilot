@@ -42,6 +42,8 @@ const raw: PageExtraction = {
 // Lines add up to the printed total and confidence is high: a page that needs no second read.
 const cleanBill: PageExtraction = { ...raw, printed_total: 51000 };
 
+const lowFirst = { effort: "low" as const, escalationEffort: "medium" as const };
+
 const usage = { inputTokens: 1800, outputTokens: 900, cacheReadTokens: 3000, cacheWriteTokens: 0 };
 
 function fakeClient(responses: Partial<StructuredResponse<PageExtraction>>[] | Error) {
@@ -73,7 +75,7 @@ describe("extractPage", () => {
     expect(out.line_items[1].category).toBe("non_payable");
 
     expect(logged).toHaveLength(1);
-    expect(requests[0].effort).toBe("low");
+    expect(requests[0].effort).toBe("medium");
     expect(logged[0]).toMatchObject({ claimId: "c1", step: "page.extract", ok: true, inputTokens: 1800, outputTokens: 900, cacheReadTokens: 3000, error: null });
     expect(logged[0].costUsd).toBeCloseTo((1800 * 4 + 900 * 20 + 3000 * 0.2) / 1e6, 10);
   });
@@ -103,7 +105,7 @@ describe("extractPage", () => {
   test("max_tokens retries once with a larger budget and low effort", async () => {
     const { client, requests } = fakeClient([{ stopReason: "max_tokens" }, { parsed: cleanBill }]);
     const logged: LlmCallRecord[] = [];
-    await extractPage(input, { client, effort: "medium", logCall: async (c) => void logged.push(c) });
+    await extractPage(input, { client, logCall: async (c) => void logged.push(c) });
     expect(requests.map((r) => [r.maxTokens, r.effort])).toEqual([
       [16000, "medium"],
       [32000, "low"],
@@ -118,7 +120,7 @@ describe("extractPage", () => {
     const reread = { ...raw, line_items: [...raw.line_items, { description: "Pharmacy", category: "pharmacy" as const, quantity: null, rate: null, amount: 33900 }] };
     const { client, requests } = fakeClient([{ parsed: raw }, { parsed: reread }]);
     const logged: LlmCallRecord[] = [];
-    const out = await extractPage(input, { client, logCall: async (c) => void logged.push(c) });
+    const out = await extractPage(input, { client, ...lowFirst, logCall: async (c) => void logged.push(c) });
     expect(requests.map((r) => r.effort)).toEqual(["low", "medium"]);
     expect(logged.map((c) => c.step)).toEqual(["page.extract", "page.extract.escalate"]);
     expect(out.line_items).toHaveLength(3);
@@ -126,7 +128,7 @@ describe("extractPage", () => {
 
   test("a failed re-read falls back to the first read", async () => {
     const { client } = fakeClient([{ parsed: raw }, { stopReason: "max_tokens" }]);
-    const { extraction, calls, escalation } = await extractPageWithModel(input, { client });
+    const { extraction, calls, escalation } = await extractPageWithModel(input, { client, ...lowFirst });
     expect(escalation).toEqual(["line_sum_mismatch"]);
     expect(calls.map((c) => [c.step, c.ok])).toEqual([
       ["page.extract", true],
@@ -137,13 +139,13 @@ describe("extractPage", () => {
 
   test("a refusal on the re-read is not swallowed", async () => {
     const { client } = fakeClient([{ parsed: raw }, { stopReason: "refusal" }]);
-    const err = await extractPageWithModel(input, { client }).catch((e) => e);
+    const err = await extractPageWithModel(input, { client, ...lowFirst }).catch((e) => e);
     expect(err).toMatchObject({ reason: "refusal", retryable: false });
     expect(err.calls).toHaveLength(2);
   });
 
-  test("no re-read when the first read is already at the escalation effort, or escalation is off", async () => {
-    for (const deps of [{ effort: "medium" as const }, { effort: "low" as const, escalationEffort: null }]) {
+  test("no re-read by default, at the escalation effort, or with escalation off", async () => {
+    for (const deps of [{}, { effort: "medium" as const, escalationEffort: "medium" as const }, { effort: "low" as const, escalationEffort: null }]) {
       const { client, requests } = fakeClient([{ parsed: raw }]);
       const { escalation } = await extractPageWithModel(input, { client, ...deps });
       expect([requests.length, escalation]).toEqual([1, []]);
@@ -269,7 +271,7 @@ describe("PageExtractionWireSchema", () => {
   });
 
   test("empty strings on the wire normalize to null", () => {
-    const wire = PageExtractionWireSchema.parse({ ...cleanBill, hospital: "", procedure: "", room_type: "", notes: "" });
-    expect(normalizeExtraction(wire)).toMatchObject({ hospital: null, procedure: null, room_type: null, notes: null });
+    const wire = PageExtractionWireSchema.parse({ ...cleanBill, hospital: "", procedure: "", room_type: "", notes: "", instructions_quote: "" });
+    expect(normalizeExtraction(wire)).toMatchObject({ hospital: null, procedure: null, room_type: null, notes: null, instructions_quote: null });
   });
 });

@@ -3,8 +3,9 @@
 //   bun scripts/extract-gold.ts                      # CLM001..CLM020
 //   bun scripts/extract-gold.ts CLM007 CLM019        # selected claims
 //   bun scripts/extract-gold.ts --fake               # offline: replays annotations through the same pipeline
-//   bun scripts/extract-gold.ts --effort medium --escalate none CLM001   # medium only, the old default
-//   options: --pack <dir> (default data/pack), --concurrency <n> (default 4), --effort low|medium|high (first read),
+//   bun scripts/extract-gold.ts --effort low-first CLM001 CLM008   # low, re-read failing pages at medium
+//   options: --pack <dir> (default data/pack), --concurrency <n> (default 4),
+//            --effort low|medium|high|low-first (default from EXTRACTION_EFFORT, else medium),
 //            --escalate low|medium|high|none (re-read effort for pages that fail the checks)
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -32,8 +33,10 @@ const { values: opts, positionals } = parseArgs({
 });
 
 const claimIds = positionals.length ? positionals.map((c) => c.toUpperCase()) : GOLD_CLAIM_IDS;
-const effort = (opts.effort as Effort | undefined) ?? EXTRACTION_EFFORT;
-const escalationEffort = opts.escalate === "none" ? null : ((opts.escalate as Effort | undefined) ?? EXTRACTION_ESCALATION_EFFORT);
+const lowFirst = opts.effort === "low-first";
+const effort = lowFirst ? "low" : ((opts.effort as Effort | undefined) ?? EXTRACTION_EFFORT);
+const escalationEffort =
+  opts.escalate === "none" ? null : ((opts.escalate as Effort | undefined) ?? (lowFirst ? "medium" : opts.effort ? null : EXTRACTION_ESCALATION_EFFORT));
 const concurrency = Math.max(1, Number(opts.concurrency));
 
 if (!opts.fake && !process.env.ANTHROPIC_API_KEY) {
