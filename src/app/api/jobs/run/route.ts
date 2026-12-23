@@ -2,6 +2,7 @@ import { runJob } from "@/lib/queue";
 import { jobRoutesEnabled, RunJobBody, verifyQstash } from "@/lib/queue/verify";
 import "@/lib/pipeline";
 
+// Keep equal to JOB_MAX_DURATION_MS in src/lib/queue/index.ts; the job lock is sized from it.
 export const maxDuration = 300;
 
 export async function POST(request: Request) {
