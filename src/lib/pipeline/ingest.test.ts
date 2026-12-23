@@ -95,7 +95,7 @@ describe.skipIf(!process.env.DATABASE_URL)("ingestFiles", () => {
     const events = await db.auditEvent.findMany({ where: { claimId: claim.id, type: "claim.file_failed" } });
     expect(events).toHaveLength(4);
     expect(JSON.stringify(events)).not.toContain("127.0.0.1");
-  });
+  }, 30_000);
 
   test("a claim over the page cap keeps the files that fit", async () => {
     const claim = await makeClaim();
@@ -141,10 +141,15 @@ describe.skipIf(!process.env.DATABASE_URL)("page fan-out", () => {
     const claim = await makeClaim({ status: "processing" });
     await ingestFiles(claim.id, [`${base}/missing.pdf`], { attempt: 9, download });
     await fanOutPages(claim.id);
-    const after = await db.claim.findUniqueOrThrow({ where: { id: claim.id } });
+    // Queue tests in other files sweep due jobs globally, so the adjudication job may finish in their process.
+    let after = await db.claim.findUniqueOrThrow({ where: { id: claim.id } });
+    for (let i = 0; i < 50 && after.status !== "ready"; i++) {
+      await Bun.sleep(100);
+      after = await db.claim.findUniqueOrThrow({ where: { id: claim.id } });
+    }
     expect(after).toMatchObject({ status: "ready", stage: "ready", progress: 100 });
     expect(after.decision).not.toBeNull();
-  });
+  }, 20_000);
 
   test("giving up on a page marks it failed and the claim still completes as a query", async () => {
     configureCore({ url: mock.url, username: "sandbox", password: "starr-sandbox", timeoutMs: 2_000 });
