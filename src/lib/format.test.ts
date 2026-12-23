@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { formatDate, formatDateTime, formatInr, formatInrDelta, formatRelative, formatStay, formatTime, nights, parseInrInput } from "@/lib/format";
+import { formatBytes, formatDate, formatDateTime, formatInr, formatInrDelta, formatRelative, formatStay, formatTime, nights, parseInrInput } from "@/lib/format";
 
 describe("formatInr", () => {
   test("en-IN grouping, no space, paise only when present", () => {
@@ -71,4 +71,10 @@ test("parseInrInput", () => {
   expect(parseInrInput("")).toBeNull();
   expect(parseInrInput("12abc")).toBeNull();
   expect(parseInrInput("-5")).toBeNull();
+});
+
+test("formatBytes", () => {
+  expect(formatBytes(512)).toBe("512 B");
+  expect(formatBytes(820 * 1024)).toBe("820 KB");
+  expect(formatBytes(4.2 * 1024 * 1024)).toBe("4.2 MB");
 });
