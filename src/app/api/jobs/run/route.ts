@@ -1,13 +1,21 @@
 import { runJob } from "@/lib/queue";
-import { verifyQstash } from "@/lib/queue/verify";
+import { jobRoutesEnabled, RunJobBody, verifyQstash } from "@/lib/queue/verify";
 import "@/lib/pipeline";
 
 export const maxDuration = 300;
 
 export async function POST(request: Request) {
+  if (!jobRoutesEnabled()) return new Response("Not found", { status: 404 });
   const body = await request.text();
-  if (!(await verifyQstash(request, body))) return new Response("invalid signature", { status: 401 });
-  const { jobId } = JSON.parse(body) as { jobId: string };
+  if (!(await verifyQstash(request, body, "/api/jobs/run"))) return new Response("invalid signature", { status: 401 });
+  let parsed;
+  try {
+    parsed = RunJobBody.safeParse(JSON.parse(body));
+  } catch {
+    parsed = null;
+  }
+  if (!parsed?.success) return new Response("invalid body", { status: 400 });
+  const { jobId } = parsed.data;
   const result = await runJob(jobId);
   return Response.json({ jobId, result });
 }
