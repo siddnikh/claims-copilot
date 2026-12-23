@@ -26,15 +26,13 @@ export async function findPriorBillsInDb(facts: ClaimFacts): Promise<PriorBill[]
 
   const [byBill, byTotal] = await Promise.all([
     billNumbers.length
-      ? db.extractedField.findMany({
-          where: {
-            name: "billNumber",
-            claimId: { not: facts.claimId },
-            OR: [...new Set(rawNumbers)].map((value) => ({ value: { equals: value, mode: "insensitive" as const } })),
-          },
-          select: { claimId: true },
-          take: 50,
-        })
+      ? // Exact case-insensitive match on the (name, lower(value)) index. Prisma's insensitive mode
+        // compiles to ILIKE, which treats _ and % in a bill number as wildcards and cannot use the index.
+        db.$queryRaw<{ claimId: string }[]>`
+          SELECT "claimId" FROM "ExtractedField"
+          WHERE name = 'billNumber' AND lower(value) = ANY(${[...new Set(rawNumbers.map((b) => b.toLowerCase()))]}::text[])
+            AND "claimId" <> ${facts.claimId}
+          LIMIT 50`
       : Promise.resolve([]),
     total > 0
       ? db.claim.findMany({ where: { totalBilledPaise: total, id: { not: facts.claimId } }, select: { id: true }, take: 50 })
