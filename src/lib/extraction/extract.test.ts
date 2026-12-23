@@ -271,7 +271,39 @@ describe("PageExtractionWireSchema", () => {
   });
 
   test("empty strings on the wire normalize to null", () => {
-    const wire = PageExtractionWireSchema.parse({ ...cleanBill, hospital: "", procedure: "", room_type: "", notes: "", instructions_quote: "" });
+    const wire = PageExtractionWireSchema.parse({
+      ...cleanBill,
+      hospital: "",
+      procedure: "",
+      room_type: "",
+      notes: "",
+      instructions_quote: "",
+      line_items: cleanBill.line_items.map((l) => ({ ...l, box: { x: 0, y: 0, w: 0, h: 0 }, quote: "" })),
+      sources: [],
+    });
     expect(normalizeExtraction(wire)).toMatchObject({ hospital: null, procedure: null, room_type: null, notes: null, instructions_quote: null });
+  });
+});
+
+describe("source regions", () => {
+  test("a wire answer's boxes, quotes and field confidence survive normalization", async () => {
+    const wire = {
+      ...cleanBill,
+      line_items: cleanBill.line_items.map((l, i) => ({ ...l, box: { x: 0.08, y: 0.4 + i * 0.03, w: 0.84, h: 0.025 }, quote: i ? "600.00" : "50,400.00" })),
+      sources: [
+        { field: "patient_name", x: 0.1, y: 0.12, w: 0.3, h: 0.02, quote: "Shri Naveen Iyer", confidence: 0.97 },
+        { field: "diagnosis", x: 0.1, y: 0.2, w: 0.3, h: 0.02, quote: "Fever", confidence: 0.9 },
+        { field: "printed_total", x: 1200, y: 900, w: 80, h: 20, quote: "Rs. 51,000/-", confidence: 0.8 },
+      ],
+    } as PageExtraction;
+    const { client } = fakeClient([{ parsed: wire }]);
+    const { extraction } = await extractPageWithModel(input, { client, effort: "medium", escalationEffort: null });
+    expect(extraction.sources).toEqual([
+      { field: "patient_name", x: 0.1, y: 0.12, w: 0.3, h: 0.02, quote: "Shri Naveen Iyer", confidence: 0.97 },
+      // Pixel coordinates are not fractions: the quote is kept, the box is not.
+      { field: "printed_total", x: 0, y: 0, w: 0, h: 0, quote: "Rs. 51,000/-", confidence: 0.8 },
+    ]);
+    expect(extraction.line_items[0]).toMatchObject({ box: { x: 0.08, y: 0.4, w: 0.84, h: 0.025 }, quote: "50,400.00" });
+    expect(PageExtractionSchema.safeParse(extraction).success).toBe(true);
   });
 });

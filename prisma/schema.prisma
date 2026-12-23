@@ -169,7 +169,9 @@ model LineItem {
   payablePaise  Int?
   reason        String?
   clauses       String[] @default([])
+  // {x, y, w, h} as 0-1 fractions of the upright page image, and the amount as printed; written by extraction.
   bbox          Json?
+  sourceText    String?
 
   @@index([claimId])
 }

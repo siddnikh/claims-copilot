@@ -1,6 +1,6 @@
-import { PageExtractionSchema, type ClaimFacts, type DocType, type FactLine, type PageExtraction, type Sourced } from "@/lib/types";
+import { PageExtractionSchema, type ClaimFacts, type DocType, type FactLine, type PageExtraction, type Sourced, type SourcedField } from "@/lib/types";
 import type { Claim, Page } from "@/generated/prisma/client";
-import { rupeesToPaise, splitDiagnosis } from "@/lib/extraction/normalize";
+import { rupeesToPaise, sourceBox, splitDiagnosis } from "@/lib/extraction/normalize";
 
 export type ExtractedPage = { pageId: string; docType: DocType; extraction: PageExtraction };
 
@@ -25,16 +25,26 @@ export const FIELD_PRIORITY = {
   hospital: ["bill", "discharge", "prescription", "lab"],
 } satisfies Record<string, DocType[]>;
 
+// The model's region, quote and field-level confidence for a value, when it gave them.
+export function fieldSource(e: PageExtraction, field: SourcedField): Pick<Sourced<unknown>, "confidence" | "bbox" | "quote"> {
+  const s = e.sources?.find((x) => x.field === field);
+  if (!s) return { confidence: e.confidence };
+  return { confidence: s.confidence, bbox: sourceBox(s), quote: s.quote || null };
+}
+
 export function pickField<T>(
   pages: ExtractedPage[],
   priority: readonly DocType[],
   read: (e: PageExtraction) => T | null,
+  field?: SourcedField,
 ): Sourced<T | null> {
   for (const docType of priority) {
     for (const page of pages) {
       if (page.docType !== docType) continue;
       const value = read(page.extraction);
-      if (value !== null && value !== undefined) return { value, pageId: page.pageId, confidence: page.extraction.confidence };
+      if (value === null || value === undefined) continue;
+      const source = field ? fieldSource(page.extraction, field) : { confidence: page.extraction.confidence };
+      return { value, pageId: page.pageId, ...source };
     }
   }
   return { value: null, pageId: null };
@@ -86,24 +96,29 @@ export function buildLines(billPages: ExtractedPage[]): FactLine[] {
       ratePaise: line.rate === null ? null : rupeesToPaise(line.rate),
       amountPaise: rupeesToPaise(line.amount),
       pageId: page.pageId,
+      ...(line.box !== undefined && { bbox: line.box }),
+      ...(line.quote !== undefined && { quote: line.quote }),
     })),
   ).map((line, i) => ({ ...line, position: i + 1 }));
 }
 
 // One printed total per distinct bill (the last one printed, as continuation pages carry it at the end), summed.
 export function printedTotal(billPages: ExtractedPage[]): Sourced<number | null> {
-  const perBill = new Map<string, { paise: number; pageId: string; confidence: number }>();
+  const perBill = new Map<string, { paise: number; pageId: string; source: ReturnType<typeof fieldSource> }>();
   for (const page of billPages) {
     if (page.extraction.printed_total === null) continue;
     const key = billKey(page.extraction.bill_number) ?? `page:${page.pageId}`;
-    perBill.set(key, { paise: rupeesToPaise(page.extraction.printed_total), pageId: page.pageId, confidence: page.extraction.confidence });
+    perBill.set(key, { paise: rupeesToPaise(page.extraction.printed_total), pageId: page.pageId, source: fieldSource(page.extraction, "printed_total") });
   }
   const totals = [...perBill.values()];
   if (totals.length === 0) return { value: null, pageId: null };
+  // The region and quote point at the first bill's total, the page pageId names.
+  const { bbox, quote } = totals[0].source;
   return {
     value: totals.reduce((sum, t) => sum + t.paise, 0),
     pageId: totals[0].pageId,
-    confidence: Math.min(...totals.map((t) => t.confidence)),
+    confidence: Math.min(...totals.map((t) => t.source.confidence ?? 0)),
+    ...(bbox !== undefined && { bbox, quote }),
   };
 }
 
@@ -112,21 +127,21 @@ export function mergeExtractedPages(
   pages: ExtractedPage[],
 ): Omit<ClaimFacts, "member"> {
   const bills = billPagesAfterDedupe(pages);
-  const fromBill = <T,>(read: (e: PageExtraction) => T | null) => pickField(bills, ["bill"], read);
-  const diagnosis = pickField(pages, FIELD_PRIORITY.diagnosis, (e) => splitDiagnosis(e.diagnosis).name);
+  const fromBill = <T,>(read: (e: PageExtraction) => T | null, field?: SourcedField) => pickField(bills, ["bill"], read, field);
+  const diagnosis = pickField(pages, FIELD_PRIORITY.diagnosis, (e) => splitDiagnosis(e.diagnosis).name, "diagnosis");
 
   return {
     claimId: claim.id,
     externalId: claim.externalId,
     claimType: claim.claimType,
     network: claim.network,
-    patientName: pickField(pages, FIELD_PRIORITY.patientName, (e) => e.patient_name),
-    admissionDate: pickField(pages, FIELD_PRIORITY.dates, (e) => e.admission_date),
-    dischargeDate: pickField(pages, FIELD_PRIORITY.dates, (e) => e.discharge_date),
+    patientName: pickField(pages, FIELD_PRIORITY.patientName, (e) => e.patient_name, "patient_name"),
+    admissionDate: pickField(pages, FIELD_PRIORITY.dates, (e) => e.admission_date, "admission_date"),
+    dischargeDate: pickField(pages, FIELD_PRIORITY.dates, (e) => e.discharge_date, "discharge_date"),
     diagnosis,
-    procedure: pickField(pages, FIELD_PRIORITY.procedure, (e) => e.procedure),
-    hospital: pickField(pages, FIELD_PRIORITY.hospital, (e) => e.hospital),
-    billNumber: fromBill((e) => e.bill_number),
+    procedure: pickField(pages, FIELD_PRIORITY.procedure, (e) => e.procedure, "procedure"),
+    hospital: pickField(pages, FIELD_PRIORITY.hospital, (e) => e.hospital, "hospital"),
+    billNumber: fromBill((e) => e.bill_number, "bill_number"),
     roomType: fromBill((e) => e.room_type),
     roomRatePerDayPaise: fromBill((e) => (e.room_rate_per_day === null ? null : rupeesToPaise(e.room_rate_per_day))),
     printedTotalPaise: printedTotal(bills),

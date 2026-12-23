@@ -36,8 +36,19 @@ export async function processClaim(claimId: string) {
     db.lineItem.deleteMany({ where: { claimId } }),
     db.fraudSignal.deleteMany({ where: { claimId } }),
     db.extractedField.createMany({
-      data: (["patientName", "admissionDate", "dischargeDate", "diagnosis", "procedure", "hospital", "billNumber", "roomType"] as const).map(
-        (name) => ({ claimId, name, value: facts[name].value, pageId: facts[name].pageId, confidence: facts[name].confidence }),
+      data: (["patientName", "admissionDate", "dischargeDate", "diagnosis", "procedure", "hospital", "billNumber", "roomType", "printedTotalPaise"] as const).map(
+        (name) => {
+          const f = facts[name];
+          return {
+            claimId,
+            name,
+            value: f.value === null ? null : String(f.value),
+            pageId: f.pageId,
+            confidence: f.confidence,
+            sourceText: f.quote ?? null,
+            bbox: f.bbox ? json(f.bbox) : undefined,
+          };
+        },
       ),
     }),
     db.lineItem.createMany({
@@ -52,6 +63,8 @@ export async function processClaim(claimId: string) {
           quantity: line.quantity,
           ratePaise: line.ratePaise,
           amountPaise: line.amountPaise,
+          bbox: line.bbox ? json(line.bbox) : undefined,
+          sourceText: line.quote ?? null,
           payablePaise: decided?.payablePaise,
           reason: decided?.reason,
           clauses: decided?.clauses ?? [],

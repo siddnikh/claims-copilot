@@ -64,7 +64,12 @@ How to read the table:
 # 6. confidence and notes
 - confidence: a number from 0 to 1 for the page as a whole: 0.95+ when every extracted value is crisp and the bill lines add up to the total; 0.7 to 0.9 when some values were hard to read or the sum does not match; below 0.6 for badly blurred, cut-off or mostly illegible pages.
 - notes: short, factual, semicolon-separated observations useful to a claims officer: original Devanagari text, values you could not read and why, sum-versus-total differences, corrections or overwriting, a second patient name, anything else odd. Null if nothing to report. Notes are shown to the officer only and never change the calculation. Never copy an Aadhaar number or any other 12-digit ID number into any field.
-- contains_instructions and instructions_quote: see the start of these instructions. false and null when the page has no such text.`;
+- contains_instructions and instructions_quote: see the start of these instructions. false and null when the page has no such text.
+
+# 7. Where each value is printed (sources, and box/quote on line items)
+An officer checks your values against the page, so say where each one is. Coordinates are fractions of the page image as you see it: x and y are the top-left corner of the region (0,0 is the image's top-left, 1,1 its bottom-right), w and h its width and height, all between 0 and 1. A region tightly covers the printed value itself (not its label, not the whole section); for a value that wraps, cover all its lines.
+- sources: one entry for each of these fields that has a non-null value on this page: patient_name, admission_date, discharge_date, diagnosis, procedure, hospital, bill_number, printed_total. field is the field name; x, y, w, h its region; quote the value exactly as printed on the page (original script, digits, punctuation and date format, at most 120 characters); confidence 0 to 1 for that one value (0.95+ crisp print, about 0.8 hard to read, below 0.6 a guess between readings). If you cannot place a value, give x = y = w = h = 0. No entries for null fields.
+- line items: box is the region of that one row, from the start of its label to the end of its amount; quote is that amount exactly as printed (e.g. "1,23,456.00"). If you cannot place it, give a box of zeros.`;
 
 export const EXTRACTION_USER_PROMPT =
   "Classify this page and extract its fields following the instructions. Return null for anything not printed on this page.";

@@ -139,4 +139,27 @@ describe("merge rules", () => {
     const facts = mergeFacts(claimRow("CLM001"), pages);
     expect(facts.pages).toHaveLength(pages.length - 2);
   });
+
+  test("carries the model's region, quote and field confidence onto the merged value and its lines", () => {
+    const plain = mergeClaim("CLM001");
+    expect(plain.patientName.bbox).toBeUndefined();
+    expect(plain.lines[0].bbox).toBeUndefined();
+
+    const facts = mergeClaim("CLM001", (m) => {
+      for (const e of m.values()) {
+        e.sources = e.patient_name ? [{ field: "patient_name", x: 0.1, y: 0.1, w: 0.3, h: 0.02, quote: e.patient_name, confidence: 0.61 }] : [];
+        e.line_items = e.line_items.map((l, i) => ({ ...l, box: { x: 0.05, y: 0.3 + i * 0.02, w: 0.9, h: 0.02 }, quote: String(l.amount) }));
+      }
+      const bill = [...m.values()].find((e) => e.doc_type === "bill")!;
+      bill.sources!.push({ field: "printed_total", x: 0, y: 0, w: 0, h: 0, quote: "51,300.00", confidence: 0.9 });
+    });
+    expect(facts.patientName).toMatchObject({ bbox: { x: 0.1, y: 0.1, w: 0.3, h: 0.02 }, confidence: 0.61 });
+    expect(facts.patientName.quote).toBeTruthy();
+    expect(facts.printedTotalPaise).toMatchObject({ bbox: null, quote: "51,300.00", confidence: 0.9 });
+    expect(facts.lines[0]).toMatchObject({ bbox: { x: 0.05, y: 0.3, w: 0.9, h: 0.02 } });
+    // A field the model gave no source for keeps the page's confidence and no region.
+    expect(facts.admissionDate.bbox).toBeUndefined();
+    expect(facts.admissionDate.confidence).toBe(0.95);
+  });
 });
+

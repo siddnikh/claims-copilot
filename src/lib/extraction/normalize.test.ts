@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { maskAadhaar, normalizeDate, normalizeExtraction, normalizeGender, normalizeName, parseAmount, reconcileCategory, splitDiagnosis } from "@/lib/extraction/normalize";
+import { maskAadhaar, normalizeBox, normalizeDate, normalizeExtraction, normalizeGender, normalizeName, parseAmount, reconcileCategory, splitDiagnosis } from "@/lib/extraction/normalize";
 import type { PageExtraction } from "@/lib/types";
 
 describe("normalizeDate (day first)", () => {
@@ -177,5 +177,16 @@ describe("accident history and injected instructions", () => {
     expect(flagged.contains_instructions).toBe(true);
     expect(flagged.instructions_quote?.length).toBe(200);
     expect(normalizeExtraction({ ...base, instructions_quote: "stray" })).toMatchObject({ contains_instructions: false, instructions_quote: null });
+  });
+});
+
+describe("normalizeBox", () => {
+  test("keeps fractions, clamps slight overshoot and drops what is not a region on the page", () => {
+    expect(normalizeBox({ x: 0.1, y: 0.2, w: 0.3, h: 0.04 })).toEqual({ x: 0.1, y: 0.2, w: 0.3, h: 0.04 });
+    expect(normalizeBox({ x: 0.7, y: 0.9, w: 0.305, h: 0.1 })).toEqual({ x: 0.7, y: 0.9, w: 0.3, h: 0.1 });
+    expect(normalizeBox({ x: 0, y: 0, w: 0, h: 0 })).toBeNull();
+    expect(normalizeBox({ x: 120, y: 300, w: 400, h: 30 })).toBeNull();
+    expect(normalizeBox({ x: Number.NaN, y: 0, w: 0.1, h: 0.1 })).toBeNull();
+    expect(normalizeBox(undefined)).toBeNull();
   });
 });

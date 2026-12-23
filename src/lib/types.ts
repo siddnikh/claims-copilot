@@ -26,6 +26,35 @@ export type FraudFlag = (typeof FRAUD_FLAGS)[number];
 export const DECISIONS = ["approve", "partial", "reject", "query"] as const;
 export type DecisionKind = (typeof DECISIONS)[number];
 
+// Where a value sits on the page image the model saw (EXIF rotation applied), as 0-1 fractions of its width and
+// height from the top-left corner. Model-estimated, so approximate.
+// Fresh number schemas per use: shared instances become $ref definitions in the structured-output JSON schema.
+const boxShape = () => ({ x: z.number(), y: z.number(), w: z.number(), h: z.number() });
+export const BoxSchema = z.object(boxShape());
+export type Box = z.infer<typeof BoxSchema>;
+
+export const SOURCED_FIELDS = [
+  "patient_name",
+  "admission_date",
+  "discharge_date",
+  "diagnosis",
+  "procedure",
+  "hospital",
+  "bill_number",
+  "printed_total",
+] as const;
+export type SourcedField = (typeof SOURCED_FIELDS)[number];
+
+// Plain required numbers and strings: the structured-output limit on nullable properties is already nearly used.
+// A zero-size box or an empty quote means the model could not place the value; normalize drops it.
+export const FieldSourceSchema = z.object({
+  field: z.enum(SOURCED_FIELDS),
+  ...boxShape(),
+  quote: z.string(),
+  confidence: z.number(),
+});
+export type FieldSource = z.infer<typeof FieldSourceSchema>;
+
 // What the vision model returns for ONE page. Amounts are rupees as printed.
 export const PageExtractionSchema = z.object({
   doc_type: z.enum(DOC_TYPES),
@@ -53,8 +82,12 @@ export const PageExtractionSchema = z.object({
       quantity: z.number().nullable(),
       rate: z.number().nullable(),
       amount: z.number(),
+      // Optional so extractions stored before source boxes existed stay parseable.
+      box: BoxSchema.nullable().optional(),
+      quote: z.string().nullable().optional(),
     }),
   ),
+  sources: z.array(FieldSourceSchema).optional(),
   notes: z.string().nullable(),
   // Defaults keep extractions stored before these fields existed parseable.
   accident_history: z
@@ -82,7 +115,8 @@ export type Member = {
 };
 
 // One value plus the page it came from, so every number in the UI links to its source.
-export type Sourced<T> = { value: T; pageId: string | null; confidence?: number };
+// confidence is the model's score for this field when it gave one, else the page's overall confidence.
+export type Sourced<T> = { value: T; pageId: string | null; confidence?: number; bbox?: Box | null; quote?: string | null };
 
 export type FactLine = {
   position: number;
@@ -92,6 +126,8 @@ export type FactLine = {
   ratePaise: number | null;
   amountPaise: number;
   pageId: string | null;
+  bbox?: Box | null;
+  quote?: string | null;
 };
 
 // The merged, claim-level view the rules engine and fraud checks consume.
