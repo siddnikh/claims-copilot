@@ -185,6 +185,49 @@ export function namesCompatible(a: string, b: string): boolean {
   return fullMatch;
 }
 
+function editDistanceAtMostOne(a: string, b: string): boolean {
+  if (a === b) return true;
+  if (Math.abs(a.length - b.length) > 1) return false;
+  let i = 0;
+  let j = 0;
+  let edits = 0;
+  while (i < a.length && j < b.length) {
+    if (a[i] === b[j]) {
+      i++;
+      j++;
+      continue;
+    }
+    if (++edits > 1) return false;
+    if (a.length > b.length) i++;
+    else if (b.length > a.length) j++;
+    else {
+      i++;
+      j++;
+    }
+  }
+  return edits + (a.length - i) + (b.length - j) <= 1;
+}
+
+// A handwritten page read one letter off ("Chavhan" for "Chauhan", gold CLM009's prescription) is a reading
+// variant, not a different person: same token count, every token within one edit, long tokens only.
+export function namesReadingVariant(a: string, b: string): boolean {
+  const ta = nameTokens(a);
+  const tb = nameTokens(b);
+  if (!ta.length || ta.length !== tb.length) return false;
+  const pool = [...tb];
+  let fuzzy = 0;
+  for (const t of ta) {
+    let idx = pool.indexOf(t);
+    if (idx < 0) {
+      idx = pool.findIndex((p) => p.length >= 5 && t.length >= 5 && editDistanceAtMostOne(p, t));
+      if (idx < 0) return false;
+      fuzzy++;
+    }
+    pool.splice(idx, 1);
+  }
+  return fuzzy <= 1;
+}
+
 function normalizeGender(g: string | null | undefined): "M" | "F" | "O" | null {
   const s = normalizeText(g);
   if (!s) return null;
@@ -200,8 +243,22 @@ export function checkNameAgeMismatch(facts: ClaimFacts): FraudSignalResult[] {
   const people = facts.identities.filter((i) => i.name || i.age != null || i.gender);
 
   const reference = member?.memberName ?? people.find((p) => p.name)?.name ?? null;
-  const nameConflicts = reference ? people.filter((p) => p.name && !namesCompatible(p.name, reference)) : [];
-  const namedPairs = people.filter((p) => p.name);
+  const handwritten = new Set(facts.pages.filter((p) => p.extraction.handwritten).map((p) => p.pageId));
+  const variants = reference
+    ? people.filter((p) => p.name && handwritten.has(p.pageId) && !namesCompatible(p.name, reference) && namesReadingVariant(p.name, reference))
+    : [];
+  if (variants.length) {
+    out.push(
+      signal("name_spelling_variant", "low", "A handwritten page spells the patient name one letter differently; treated as a reading variant", {
+        check: "name",
+        memberName: reference,
+        names: variants.map((p) => ({ pageId: p.pageId, docType: p.docType, name: p.name })),
+      }),
+    );
+  }
+  const variantPages = new Set(variants.map((p) => p.pageId));
+  const nameConflicts = reference ? people.filter((p) => p.name && !variantPages.has(p.pageId) && !namesCompatible(p.name, reference)) : [];
+  const namedPairs = people.filter((p) => p.name && !variantPages.has(p.pageId));
   const crossConflicts = namedPairs.flatMap((p, i) => namedPairs.slice(i + 1).filter((q) => !namesCompatible(p.name!, q.name!)).map((q) => [p, q]));
   if (nameConflicts.length || crossConflicts.length) {
     out.push(

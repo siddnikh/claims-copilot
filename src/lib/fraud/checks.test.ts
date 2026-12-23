@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { buildFacts, GOLD_CLAIM_IDS, goldFacts } from "@/lib/adjudication/fixtures";
-import { checkCrossClaimDuplicates, checkImpossibleDates, checkNameAgeMismatch, checkTotalMismatch, namesCompatible, runClaimChecks, type PriorBill } from "./checks";
+import { checkCrossClaimDuplicates, checkImpossibleDates, checkNameAgeMismatch, checkTotalMismatch, namesCompatible, namesReadingVariant, runClaimChecks, type PriorBill } from "./checks";
 import { detectFraud } from "./index";
 
 const NOW = new Date("2026-12-22T00:00:00Z");
@@ -83,6 +83,24 @@ describe("name_age_mismatch", () => {
   test("different person or gender is flagged", () => {
     expect(checkNameAgeMismatch(withIdentities([{ name: "Sunita Menon", age: 52, gender: "F" }])).map((x) => x.evidence.check)).toEqual(["name"]);
     expect(checkNameAgeMismatch(withIdentities([{ name: "Geeta Menon", age: 52, gender: "M" }])).map((x) => x.evidence.check)).toEqual(["gender"]);
+  });
+
+  const onHandwrittenPage = (name: string, handwritten: boolean) => {
+    const f = withIdentities([{ name, age: null, gender: null }]);
+    const page = { pageId: "p0", docType: "prescription" as const, extraction: { handwritten } };
+    return { ...f, pages: [page as unknown as (typeof f.pages)[number]] };
+  };
+
+  test("a one-letter misreading on a handwritten page is a low-severity reading variant", () => {
+    expect(namesReadingVariant("Arvind Chavhan", "Arvind Chauhan")).toBe(true);
+    const s = checkNameAgeMismatch(onHandwrittenPage("Geeta Menan", true));
+    expect(s.map((x) => [x.type, x.severity])).toEqual([["name_spelling_variant", "low"]]);
+  });
+
+  test("the same misreading on a typed page, or a different name on a handwritten one, is still flagged", () => {
+    expect(checkNameAgeMismatch(onHandwrittenPage("Geeta Menan", false)).map((x) => [x.type, x.severity])).toEqual([["name_age_mismatch", "high"]]);
+    expect(checkNameAgeMismatch(onHandwrittenPage("Sunita Menon", true)).map((x) => [x.type, x.severity])).toEqual([["name_age_mismatch", "high"]]);
+    expect(namesReadingVariant("Rahul Sharma", "Rohit Sharma")).toBe(false);
   });
 });
 
