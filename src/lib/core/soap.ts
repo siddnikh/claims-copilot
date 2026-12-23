@@ -83,11 +83,18 @@ const parser = new XMLParser({
   // Keep every value as a string: session tokens and amounts must not be coerced to numbers.
   parseTagValue: false,
   trimValues: true,
+  // The core never sends entities or a DTD; refusing them removes the entity-expansion surface.
+  processEntities: false,
 });
+
+export const MAX_RESPONSE_BYTES = 1_000_000;
 
 const asText = (v: unknown): string => (typeof v === "string" ? v : v == null ? "" : typeof v === "object" ? "" : String(v));
 
 export function parseEnvelope(operation: CoreOperation, xml: string, httpStatus: number): SoapNode {
+  if (/<!DOCTYPE/i.test(xml)) {
+    throw new CoreTransportError("parse", `core ${operation}: response contains a DOCTYPE (HTTP ${httpStatus}); refused`, httpStatus);
+  }
   let doc: Record<string, unknown>;
   try {
     doc = parser.parse(xml) as Record<string, unknown>;
@@ -98,7 +105,8 @@ export function parseEnvelope(operation: CoreOperation, xml: string, httpStatus:
   if (!body || typeof body !== "object") {
     throw new CoreTransportError(
       httpStatus >= 400 ? "http" : "parse",
-      `core ${operation}: HTTP ${httpStatus} without a SOAP body: ${xml.slice(0, 200)}`,
+      // The body is left out on purpose: it can carry member data, and this message is logged and stored.
+      `core ${operation}: HTTP ${httpStatus} without a SOAP body (${xml.length} chars)`,
       httpStatus,
     );
   }
@@ -136,8 +144,9 @@ export async function soapRequest(operation: CoreOperation, fields: SoapFields, 
       body: buildEnvelope(operation, fields),
       signal: AbortSignal.timeout(opts.timeoutMs),
     });
-    text = await res.text();
+    text = await readCapped(res, MAX_RESPONSE_BYTES);
   } catch (err) {
+    if (err instanceof CoreTransportError) throw err;
     const name = (err as { name?: string })?.name;
     if (name === "TimeoutError" || name === "AbortError") {
       throw new CoreTransportError("timeout", `core ${operation}: timed out after ${opts.timeoutMs} ms`, null, { cause: err });
@@ -145,6 +154,30 @@ export async function soapRequest(operation: CoreOperation, fields: SoapFields, 
     throw new CoreTransportError("network", `core ${operation}: ${(err as Error)?.message ?? String(err)}`, null, { cause: err });
   }
   return parseEnvelope(operation, text, res.status);
+}
+
+async function readCapped(res: Response, maxBytes: number): Promise<string> {
+  const declared = Number(res.headers.get("content-length") ?? NaN);
+  const tooLarge = () => new CoreTransportError("parse", `core response exceeds ${maxBytes} bytes (HTTP ${res.status})`, res.status);
+  if (declared > maxBytes) {
+    await res.body?.cancel().catch(() => {});
+    throw tooLarge();
+  }
+  if (!res.body) return "";
+  const reader = res.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.byteLength;
+    if (total > maxBytes) {
+      await reader.cancel().catch(() => {});
+      throw tooLarge();
+    }
+    chunks.push(value);
+  }
+  return Buffer.concat(chunks).toString("utf8");
 }
 
 export const text = (node: SoapNode | undefined, key: string): string => asText(node?.[key]);

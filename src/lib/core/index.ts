@@ -3,6 +3,7 @@ import { DEFAULT_RETRY, withRetry, type RetryPolicy } from "@/lib/core/retry";
 import { SessionManager, type SessionOptions } from "@/lib/core/session";
 import { child, text, type CoreOperation, type SoapFields, type SoapNode } from "@/lib/core/soap";
 import { formatRupees, parseRupeesToPaise } from "@/lib/core/amount";
+import { safeErrorText } from "@/lib/redact";
 
 export { CoreFault, CoreTransportError, isRetryable } from "@/lib/core/soap";
 export { RetryExhaustedError } from "@/lib/core/retry";
@@ -39,9 +40,25 @@ export function configureCore(overrides: Partial<CoreConfig> = {}) {
   return client;
 }
 
+const LOOPBACK_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
+
+// The password travels in the SOAP body, so plain http is allowed only to a local mock or in dev.
+export function assertSecureCoreUrl(url: string) {
+  let parsed: URL;
+  try {
+    parsed = new URL(url);
+  } catch {
+    throw new Error("CORE_SOAP_URL is not a valid URL");
+  }
+  if (parsed.protocol === "https:") return;
+  if (parsed.protocol === "http:" && (LOOPBACK_HOSTS.has(parsed.hostname) || process.env.NODE_ENV === "development")) return;
+  throw new Error(`CORE_SOAP_URL must use https (got ${parsed.protocol})`);
+}
+
 function getClient(): Client {
   if (!client) client = configureCore();
   if (!client.config.url) throw new Error("CORE_SOAP_URL is not set");
+  assertSecureCoreUrl(client.config.url);
   return client;
 }
 
@@ -52,7 +69,7 @@ export function coreSessionStats() {
 async function callCore(operation: Exclude<CoreOperation, "Login">, fields: SoapFields): Promise<SoapNode> {
   const { session, config } = getClient();
   return withRetry(({ deadline }) => session.call(operation, fields, deadline), config.retry, (err, attempt, delayMs) => {
-    console.warn(`[core] ${operation} attempt ${attempt} failed (${(err as Error).message}); retrying in ${delayMs} ms`);
+    console.warn(`[core] ${operation} attempt ${attempt} failed (${safeErrorText(err)}); retrying in ${delayMs} ms`);
   });
 }
 

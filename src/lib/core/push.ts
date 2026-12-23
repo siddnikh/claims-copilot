@@ -3,6 +3,7 @@ import { db } from "@/lib/db";
 import { audit } from "@/lib/audit";
 import { CoreFault, getClaimStatus, submitDecision } from "@/lib/core";
 import { RetryExhaustedError } from "@/lib/core/retry";
+import { safeErrorText } from "@/lib/redact";
 import type { DecisionKind } from "@/lib/types";
 
 // Bump only when the meaning of a submission changes: a new version yields new RequestIds,
@@ -21,7 +22,18 @@ export type PushResult =
   | { ok: true; requestId: string; referenceNumber: string; status: string; alreadySubmitted: boolean }
   | { ok: false; requestId: string; error: string; permanent: true };
 
-const errorText = (err: unknown) => (err instanceof Error ? err.message : String(err)).slice(0, 1000);
+export const MAX_REMARKS_CHARS = 1000;
+
+// Remarks quote line descriptions from claimant documents, and the core's own UI may render them
+// unescaped. Keep printable text only: letters, marks, numbers, punctuation, symbols and spaces.
+export function sanitizeRemarks(remarks: string): string {
+  return remarks
+    .replace(/[^\p{L}\p{M}\p{N}\p{P}\p{S}\p{Zs}]+/gu, " ")
+    .replace(/[<>]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, MAX_REMARKS_CHARS);
+}
 
 function isPermanent(err: unknown): boolean {
   const root = err instanceof RetryExhaustedError ? err.lastError : err;
@@ -47,7 +59,7 @@ async function finalDecision(claimId: string) {
     const reasons = ((adj?.citations as { reasons?: unknown } | null)?.reasons ?? []) as unknown[];
     remarks = reasons.filter((r) => typeof r === "string").join("; ") || `Decision: ${decision}`;
   }
-  return { claim, decision, payablePaise, remarks: remarks.slice(0, 1000) };
+  return { claim, decision, payablePaise, remarks: sanitizeRemarks(remarks) };
 }
 
 async function upsertSubmission(data: { claimId: string; requestId: string; decision: DecisionKind; payablePaise: number; remarks: string }) {
@@ -88,7 +100,7 @@ export async function pushDecision(claimId: string): Promise<PushResult> {
     return { ok: true, requestId, referenceNumber: res.referenceNumber, status: res.status, alreadySubmitted: false };
   } catch (err) {
     const permanent = isPermanent(err);
-    const error = errorText(err);
+    const error = safeErrorText(err);
     await db.coreSubmission.update({ where: { id: row.id }, data: { lastError: error, status: permanent ? "failed" : "pending" } });
     await audit(claimId, "core", "core.submit_failed", { requestId, error, permanent });
     if (permanent) return { ok: false, requestId, error, permanent: true };
