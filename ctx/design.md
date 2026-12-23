@@ -19,3 +19,8 @@ Plain and specific. "Room rent capped at ₹5,000/day (clause 4.1)" rather than 
 
 ## Status
 The workbench UI is not designed yet. Run a TasteLab round before building it.
+
+## Decisions
+- Charts use the chart tokens only: `chart-1` for the main series, `chart-1` to `chart-4` (one hue, four steps) for stacked stages, `chart-5` for comparison. `destructive` marks only values over the 15-day limit. Bar animation is off.
+- Every metric renders with its claim list one click away (`/metrics/claims?metric=...`), and a "How this is calculated" popover in plain words.
+- Chat answers render citations as chips: page chips (file icon, `p.5`) open the page; clause chips (scale icon, `4.1`) open the verbatim wording.
