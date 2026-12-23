@@ -69,6 +69,7 @@ model Claim {
   llmCalls          LlmCall[]
 
   @@index([status, receivedAt])
+  @@index([totalBilledPaise])
 }
 
 model Document {
@@ -125,6 +126,8 @@ model ExtractedField {
   createdAt   DateTime @default(now())
 
   @@index([claimId, name])
+  // Also indexed on (name, lower(value)) by raw SQL in the duplicate_lookup_indexes migration;
+  // Prisma cannot express expression indexes.
 }
 
 model LineItem {
@@ -257,6 +260,7 @@ model LlmCall {
   inputTokens  Int
   outputTokens Int
   cacheReadTokens Int   @default(0)
+  cacheWriteTokens Int  @default(0)
   costUsd      Float
   latencyMs    Int
   ok           Boolean  @default(true)
