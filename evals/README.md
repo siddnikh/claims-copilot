@@ -82,7 +82,7 @@ For a new co-pay rule, copy an annotation to `evals/cases/annotations/<id>.json`
 
 ## Latest baseline
 
-`evals/results/2026-12-23T15-05-17-738Z-fake.md`: fake mode, commit a920f51, ruleset 2026-12-22.1, engine 1.0.0, 21 cases (20 gold plus `EX-DUP-001`).
+Headline: `results/2026-12-23T16-25-53-569Z-url.md`, url mode (the real grader hook, fresh database, sandbox core), commit 5eedf84, ruleset 2026-12-23.2, engine 1.2.0, `claude-opus-5-5` at medium effort, 21 cases (20 gold plus `EX-DUP-001`).
 
 | Metric | Value |
 | --- | --- |
@@ -90,9 +90,17 @@ For a new co-pay rule, copy an annotation to `evals/cases/annotations/<id>.json`
 | Line-item amount recall | 100% (196/196, 0 extra) |
 | Payable exact match | 100% (21/21), mean abs error ₹0 |
 | Decision accuracy | 100% (21/21): 6 approve, 12 partial, 3 query |
-| Fraud flags | precision 1.000, recall 1.000 (total_mismatch, impossible_dates, duplicate_bill each 1/1) |
-| Cost per claim | ₹0 (no model calls in fake mode) |
+| Fraud flags | precision 1.000, recall 1.000; 21/21 claims with exactly the expected flags |
+| Cost per claim | ₹11.06 ($0.1302 at ₹85/USD), all page extraction |
+| Latency per claim | p50 12.8 s, p95 15.0 s; page extraction p50 4.5 s, p95 14.1 s per page; adjudication p50 31 ms |
 
 The one field miss is a gold caveat, not a bug: CLM016's gold discharge date (2026-10-17) is the untampered one and appears on no document; every page shows the tampered 2026-10-14, which is what makes it an `impossible_dates` query.
 
-No live or url baseline has been recorded yet, so there are no model-backed numbers for extraction F1, ₹ cost per claim or real latency per step.
+### History
+
+| Result | Mode | Commit | What it showed |
+| --- | --- | --- | --- |
+| `results/2026-12-23T15-05-17-738Z-fake.md` | fake | a920f51 | First offline baseline: all decisions, payables and flags exact with perfect reads. `make eval-fake` on 5eedf84 still gives the same numbers. |
+| `results/2026-12-23T15-21-33-708Z-live.md` | live | 2124c5c | First run with real Claude extraction: 21/21 decisions and payables, ₹8.30 per claim, p50 14.7 s. Before source boxes (PR #14), which added about ₹2.8 per claim. |
+| `results/2026-12-23T16-08-28-183Z-url.md` | url | a764be8 | First run through the hook: 20/21. CLM009 was flagged `name_age_mismatch` because a handwritten prescription read "Chavhan" for "Chauhan". Fixed in PR #18 (one-letter variants on handwritten pages are a low-severity notice). |
+| `results/2026-12-23T16-25-53-569Z-url.md` | url | 5eedf84 | Current headline, above. |
