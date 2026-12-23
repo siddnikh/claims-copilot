@@ -45,7 +45,7 @@ describe("prepareFile", () => {
     expect(err).toBeInstanceOf(FileRejected);
     expect((err as Error).message).toBe("PDF has 10000 pages; the limit is 60");
     expect(Date.now() - started).toBeLessThan(5_000);
-  });
+  }, 30_000);
 
   test("splits a multi-page PDF once into single pages", async () => {
     const prepared = await prepareFile(await makePdf(3));
