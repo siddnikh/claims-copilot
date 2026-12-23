@@ -1,6 +1,7 @@
 import { db } from "@/lib/db";
 import { audit } from "@/lib/audit";
 import { CoreFault, getPolicy } from "@/lib/core";
+import { safeErrorText } from "@/lib/redact";
 import type { Member } from "@/lib/types";
 import type { Prisma } from "@/generated/prisma/client";
 
@@ -13,6 +14,11 @@ export function memberSnapshot(claim: ClaimRef): Member | null {
   const m = claim.member as Partial<Member> | null;
   if (!m || typeof m !== "object" || typeof m.policyNumber !== "string" || typeof m.plan !== "string") return null;
   return norm(m.policyNumber) === norm(claim.policyNumber) ? (m as Member) : null;
+}
+
+// Claim.member holds the full record; the audit row, which is never deleted, keeps only what explains the decision.
+export function memberAuditSummary(member: Member): Prisma.InputJsonValue {
+  return { policyNumber: member.policyNumber, plan: member.plan, sumInsuredPaise: member.sumInsuredPaise, age: member.age, found: true };
 }
 
 export const isPermanentCoreFault = (err: unknown): err is CoreFault => err instanceof CoreFault && !err.retryable;
@@ -34,7 +40,7 @@ export async function resolveMember(claim: ClaimRef): Promise<ResolvedMember> {
   }
   try {
     const member = await getPolicy(claim.policyNumber);
-    await audit(claim.id, "core", "core.policy_fetched", member as Prisma.InputJsonValue);
+    await audit(claim.id, "core", "core.policy_fetched", memberAuditSummary(member));
     return { member, fault: null };
   } catch (err) {
     if (!isPermanentCoreFault(err)) throw err;
@@ -49,12 +55,12 @@ export async function prefetchPolicy(claim: ClaimRef): Promise<void> {
   try {
     const member = await getPolicy(claim.policyNumber);
     await db.claim.update({ where: { id: claim.id }, data: { member: member as Prisma.InputJsonValue } });
-    await audit(claim.id, "core", "core.policy_fetched", member as Prisma.InputJsonValue);
+    await audit(claim.id, "core", "core.policy_fetched", memberAuditSummary(member));
   } catch (err) {
     if (isPermanentCoreFault(err)) prefetchFaults.set(claim.id, err);
     await audit(claim.id, "core", "core.policy_prefetch_failed", {
       code: err instanceof CoreFault ? err.code : null,
-      message: err instanceof Error ? err.message.slice(0, 300) : String(err).slice(0, 300),
+      message: safeErrorText(err),
     }).catch(() => {});
   }
 }

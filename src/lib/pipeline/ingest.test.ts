@@ -3,9 +3,10 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { PDFDocument } from "pdf-lib";
 import { db } from "@/lib/db";
+import { cleanupTestClaims } from "@/lib/testing/claims";
 import { configureCore } from "@/lib/core";
 import { MockCore } from "@/lib/core/testing/mock-core";
-import { extractPageJob, fanOutPages, ingestFiles } from "@/lib/pipeline";
+import { extractPageJob, fanOutPages, giveUpPage, ingestFiles } from "@/lib/pipeline";
 
 // Uses the local Postgres from .env; every claim created here is a TEST-INGEST- claim deleted afterwards.
 async function makePdf(pages: number) {
@@ -54,7 +55,7 @@ const created: string[] = [];
 afterAll(async () => {
   server.stop(true);
   mock.stop();
-  if (created.length) await db.claim.deleteMany({ where: { id: { in: created } } });
+  if (created.length) await cleanupTestClaims({ id: { in: created } });
 });
 
 async function makeClaim(data: { stage?: string; progress?: number; status?: "processing" | "ready" } = {}) {
@@ -143,6 +144,22 @@ describe.skipIf(!process.env.DATABASE_URL)("page fan-out", () => {
     const after = await db.claim.findUniqueOrThrow({ where: { id: claim.id } });
     expect(after).toMatchObject({ status: "ready", stage: "ready", progress: 100 });
     expect(after.decision).not.toBeNull();
+  });
+
+  test("giving up on a page marks it failed and the claim still completes as a query", async () => {
+    configureCore({ url: mock.url, username: "sandbox", password: "starr-sandbox", timeoutMs: 2_000 });
+    const claim = await makeClaim({ status: "processing" });
+    await ingestFiles(claim.id, [`${base}/photo.jpg`], { attempt: 1, download });
+    await db.claim.update({ where: { id: claim.id }, data: { stage: "reading_pages" } });
+    const page = await db.page.findFirstOrThrow({ where: { claimId: claim.id, status: "pending" } });
+
+    await giveUpPage({ claimId: claim.id, payload: { pageId: page.id }, error: "Error: run did not finish before its lock expired" });
+
+    expect(await db.page.findUniqueOrThrow({ where: { id: page.id } })).toMatchObject({ status: "failed" });
+    const after = await db.claim.findUniqueOrThrow({ where: { id: claim.id } });
+    expect(after).toMatchObject({ status: "ready", decision: "query" });
+    const events = await db.auditEvent.findMany({ where: { claimId: claim.id, type: "page.extract_failed" } });
+    expect(events.map((e) => e.payload)).toEqual([{ pageId: page.id, error: "Error: run did not finish before its lock expired" }]);
   });
 
   test("a late page cannot move progress back after the claim is ready", async () => {

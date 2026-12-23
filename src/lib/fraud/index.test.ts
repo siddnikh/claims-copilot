@@ -1,14 +1,15 @@
 import { afterAll, describe, expect, test } from "bun:test";
 import { buildFacts } from "@/lib/adjudication/fixtures";
 import { db } from "@/lib/db";
+import { cleanupTestClaims } from "@/lib/testing/claims";
 import { findPriorBillsInDb } from "./index";
 
-// Uses the local Postgres from .env; every claim created here has a TEST-FRAUD- externalId and is deleted afterwards.
+// Uses the local Postgres from .env; every claim created here has a TEST-FRAUD- externalId and is cleaned up afterwards.
 const createdClaims: string[] = [];
 const run = crypto.randomUUID().slice(0, 8).toUpperCase();
 
 afterAll(async () => {
-  if (createdClaims.length) await db.claim.deleteMany({ where: { id: { in: createdClaims } } });
+  if (createdClaims.length) await cleanupTestClaims({ id: { in: createdClaims } });
 });
 
 async function priorClaim(billNumber: string) {

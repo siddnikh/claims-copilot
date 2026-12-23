@@ -1,5 +1,7 @@
 import { describe, expect, test } from "bun:test";
-import { CoreFault, CoreTransportError, buildEnvelope, escapeXml, parseEnvelope } from "@/lib/core/soap";
+import { CoreFault, CoreTransportError, MAX_RESPONSE_BYTES, buildEnvelope, escapeXml, parseEnvelope, soapRequest } from "@/lib/core/soap";
+import { assertSecureCoreUrl } from "@/lib/core";
+import { sanitizeRemarks } from "@/lib/core/push";
 import { formatRupees, parseRupeesToPaise } from "@/lib/core/amount";
 import { backoffDelay, DEFAULT_RETRY } from "@/lib/core/retry";
 
@@ -71,4 +73,43 @@ test("backoff is capped and jittered", () => {
   expect(backoffDelay(3, DEFAULT_RETRY, () => 1)).toBe(2000);
   expect(backoffDelay(20, DEFAULT_RETRY, () => 1)).toBe(DEFAULT_RETRY.maxDelayMs);
   expect(backoffDelay(3, DEFAULT_RETRY, () => 0)).toBe(0);
+});
+
+describe("SOAP hardening", () => {
+  test("refuses a response with a DOCTYPE", () => {
+    const xml = `<?xml version="1.0"?><!DOCTYPE x [<!ENTITY a "aaaa">]>${wrap("<core:GetPolicyResponse/>")}`;
+    expect(() => parseEnvelope("GetPolicy", xml, 200)).toThrow(/DOCTYPE/);
+  });
+
+  test("does not expand entities", () => {
+    const res = parseEnvelope("GetPolicy", wrap("<core:GetPolicyResponse><core:Plan>A &amp; B</core:Plan></core:GetPolicyResponse>"), 200);
+    expect(res.Plan).toBe("A &amp; B");
+  });
+
+  test("error text never includes the response body", () => {
+    const body = "<html><body>Member Asha Rao, DOB 1980-01-01</body></html>";
+    expect(() => parseEnvelope("GetPolicy", body, 502)).toThrow(expect.objectContaining({ message: expect.not.stringContaining("Asha") }));
+  });
+
+  test("caps the response size", async () => {
+    const big = wrap(`<core:GetPolicyResponse><core:Plan>${"x".repeat(MAX_RESPONSE_BYTES)}</core:Plan></core:GetPolicyResponse>`);
+    const chunked = (async () => new Response(new Blob([big]).stream(), { status: 200 })) as unknown as typeof fetch;
+    await expect(soapRequest("GetPolicy", {}, { url: "http://127.0.0.1:1/core", timeoutMs: 1_000, fetch: chunked })).rejects.toThrow(/exceeds/);
+    const declared = (async () => new Response("", { status: 200, headers: { "content-length": String(MAX_RESPONSE_BYTES + 1) } })) as unknown as typeof fetch;
+    await expect(soapRequest("GetPolicy", {}, { url: "http://127.0.0.1:1/core", timeoutMs: 1_000, fetch: declared })).rejects.toThrow(/exceeds/);
+  });
+
+  test("requires https except for a loopback mock", () => {
+    expect(() => assertSecureCoreUrl("https://core.example/soap")).not.toThrow();
+    expect(() => assertSecureCoreUrl("http://127.0.0.1:4000/core")).not.toThrow();
+    expect(() => assertSecureCoreUrl("http://core.example/soap")).toThrow(/https/);
+    expect(() => assertSecureCoreUrl("ftp://core.example/soap")).toThrow(/https/);
+  });
+
+  test("Remarks keep printable text only and stay within 1,000 characters", () => {
+    expect(sanitizeRemarks("Room rent capped\u0007 at ₹5,000/day <script>alert(1)</script>\n\tआयुष")).toBe(
+      "Room rent capped at ₹5,000/day script alert(1) /script आयुष",
+    );
+    expect(sanitizeRemarks("a".repeat(1_500))).toHaveLength(1_000);
+  });
 });

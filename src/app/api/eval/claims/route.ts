@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { audit } from "@/lib/audit";
+import { stripQuery } from "@/lib/redact";
 import { enqueue } from "@/lib/queue";
 import { disallowedFiles, evalHookEnabled, resetOnNewSubmission, statusUrl, submissionHash } from "@/lib/evals/hook";
 import "@/lib/pipeline";
@@ -21,7 +22,7 @@ async function createClaim(s: Submission, hash: string) {
     const claim = await db.claim.create({
       data: { externalId: s.claim_id, policyNumber: s.policy_number, network: s.network, source: "eval", submissionHash: hash },
     });
-    await audit(claim.id, "system", "claim.received", { source: "eval", files: s.files, network: s.network });
+    await audit(claim.id, "system", "claim.received", { source: "eval", files: s.files.map(stripQuery), network: s.network });
     await enqueue("claim.ingest", { claimId: claim.id, payload: { files: s.files } });
     return claim;
   } catch (err) {
@@ -49,7 +50,7 @@ async function resubmit(claimId: string, s: Submission, hash: string, reason: "f
       },
     }),
   ]);
-  const payload = { source: "eval", files: s.files, network: s.network, ...(reason === "failed" ? {} : { reason }) };
+  const payload = { source: "eval", files: s.files.map(stripQuery), network: s.network, ...(reason === "failed" ? {} : { reason }) };
   await audit(claimId, "system", "claim.resubmitted", payload);
   await enqueue("claim.ingest", { claimId, payload: { files: s.files } });
 }

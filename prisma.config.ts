@@ -9,6 +9,8 @@ export default defineConfig({
     path: "prisma/migrations",
   },
   datasource: {
-    url: process.env["DATABASE_URL"],
+    // Migrations run as the schema owner. The app can then use a restricted role (claims_app)
+    // in DATABASE_URL that cannot touch the audit triggers.
+    url: process.env["DIRECT_URL"] ?? process.env["DATABASE_URL"],
   },
 });

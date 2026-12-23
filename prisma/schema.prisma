@@ -207,7 +207,8 @@ model FraudSignal {
 model OfficerAction {
   id           String    @id @default(cuid())
   claimId      String
-  claim        Claim     @relation(fields: [claimId], references: [id], onDelete: Cascade)
+  // Restrict: officer actions are decision records and outlive any attempt to delete the claim.
+  claim        Claim     @relation(fields: [claimId], references: [id], onDelete: Restrict)
   officerId    String
   action       String
   fromDecision Decision?
@@ -223,15 +224,20 @@ model OfficerAction {
   @@index([claimId])
 }
 
-// Append-only. Never update or delete rows.
+// Append-only, enforced in the database: triggers reject UPDATE, DELETE and TRUNCATE, and a
+// BEFORE INSERT trigger fills seq, prevHash and hash (a sha256 chain). See
+// prisma/migrations/*_audit_append_only and scripts/verify-audit-chain.ts.
 model AuditEvent {
   id        String   @id @default(cuid())
+  seq       Int      @unique @default(autoincrement())
   claimId   String?
-  claim     Claim?   @relation(fields: [claimId], references: [id], onDelete: Cascade)
+  claim     Claim?   @relation(fields: [claimId], references: [id], onDelete: Restrict)
   actor     String
   type      String
   payload   Json
   createdAt DateTime @default(now())
+  prevHash  String?
+  hash      String?  @unique
 
   @@index([claimId, createdAt])
   @@index([type, createdAt])
