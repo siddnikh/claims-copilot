@@ -4,6 +4,7 @@ import { adjudicate } from "@/lib/adjudication";
 import { loadAnnotation as loadAdjudicationAnnotation, memberFromCore } from "@/lib/adjudication/fixtures";
 import { annotationToExtractions, loadAnnotation, loadGoldSet } from "@/lib/extraction/gold";
 import { db } from "@/lib/db";
+import { cleanupTestClaims } from "@/lib/testing/claims";
 import { configureCore } from "@/lib/core";
 import { MockCore } from "@/lib/core/testing/mock-core";
 import { buildClaimFacts, processClaim } from "./process";
@@ -77,7 +78,7 @@ beforeEach(() => {
 
 afterAll(async () => {
   mock?.stop();
-  if (created.length) await db.claim.deleteMany({ where: { id: { in: created } } });
+  if (created.length) await cleanupTestClaims({ id: { in: created } });
 });
 
 const MEMBER = {

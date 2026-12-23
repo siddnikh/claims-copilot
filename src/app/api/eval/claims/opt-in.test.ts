@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, mock, test } from "bun:test";
 import { db } from "@/lib/db";
+import { cleanupTestClaims } from "@/lib/testing/claims";
 
 const enqueued: { kind: string; opts: unknown }[] = [];
 mock.module("@/lib/queue", () => ({
@@ -10,13 +11,16 @@ mock.module("@/lib/queue", () => ({
   registerHandler: () => {},
   dispatch: async () => {},
   runJob: async () => "skipped",
+  enqueueMany: async () => [],
+  runInline: async () => [],
   sweep: async () => 0,
 }));
 
 const { POST } = await import("./route");
 const { GET } = await import("./[id]/route");
 
-const PREFIX = "TEST-OPTIN-";
+// Unique per run: claims that collected audit events cannot be deleted, so ids must not repeat.
+const PREFIX = `TEST-OPTIN-${crypto.randomUUID().slice(0, 8)}-`;
 const OPT_IN_VARS = [
   "EVAL_HOOK_TOKEN",
   "EVAL_HOOK_UNTIL",
@@ -29,7 +33,7 @@ const SANDBOX_CORE = "https://d1zpa9eaxy19y4.cloudfront.net/core";
 const coreUrl = process.env.CORE_SOAP_URL;
 
 const cleanup = async () => {
-  await db.claim.deleteMany({ where: { externalId: { startsWith: PREFIX } } });
+  await cleanupTestClaims({ externalId: { startsWith: PREFIX } });
 };
 beforeAll(cleanup);
 afterAll(async () => {

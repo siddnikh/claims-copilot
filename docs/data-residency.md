@@ -91,7 +91,7 @@ Honest limit: page images are PHI. Redaction lowers the exposure but does not re
 
 1. Queue messages carry job ids only (`src/lib/queue/index.ts`).
 2. Error text stored in `Job.lastError`, `CoreSubmission.lastError`, audit payloads and logs goes through `safeError` / `safeErrorText` in `src/lib/redact.ts`: name, code and at most 200 characters, with XML or HTML removed and digit runs of 12 or more (Aadhaar, card and phone numbers) masked. Stacks are not stored. SOAP errors no longer quote the response body. Prisma validation errors, which print the values being written, are reduced to their name.
-3. Still to do in other modules: `core.policy_fetched` writes the full member record into its audit payload (it should hold policy number, plan and `found` only, since `Claim.member` already has the record), and the eval route stores raw file URLs (`stripQuery` in `src/lib/redact.ts` removes presigned signatures).
+3. The `core.policy_fetched` audit event stores only policy number, plan, sum insured, age and `found`; the full member record lives on `Claim.member`, which follows the claim's retention. The eval hook's audit events store file URLs with the query string removed (`stripQuery`), so presigned signatures are not kept; the job payload still holds the full URL, because ingest needs it.
 4. No analytics or error-tracking service outside India receives request bodies.
 
 ## 7. Regulation that applies

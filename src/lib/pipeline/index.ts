@@ -1,7 +1,7 @@
 import { db } from "@/lib/db";
 import { audit } from "@/lib/audit";
-import { enqueue, registerHandler, type JobContext } from "@/lib/queue";
-import { enqueueMany, runInline } from "@/lib/pipeline/queue-shim";
+import { enqueue, enqueueMany, registerHandler, runInline, type GiveUpContext, type JobContext } from "@/lib/queue";
+import { safeErrorText } from "@/lib/redact";
 import {
   download,
   FILE_LIMITS,
@@ -24,6 +24,7 @@ import type { Prisma } from "@/generated/prisma/client";
 const DOWNLOAD_CONCURRENCY = 4;
 // Pages run in the ingest invocation when they fit comfortably inside one serverless function's time limit.
 const INLINE_PAGE_LIMIT = 12;
+const INLINE_CONCURRENCY = 8;
 // Ingest attempts that may still retry a transient download failure; after that the file is marked failed.
 const DOWNLOAD_RETRY_ATTEMPTS = 2;
 // sourceUrl of the single placeholder that stands for every file past maxFilesPerClaim.
@@ -151,12 +152,28 @@ export async function fanOutPages(claimId: string) {
   await setStage(claimId, "reading_pages", 15);
   if (pages.length === 0) return maybeAdjudicate(claimId);
   const jobs = await enqueueMany(pages.map((page) => ({ kind: "page.extract" as const, claimId, payload: { pageId: page.id } })));
-  if (jobs.length <= INLINE_PAGE_LIMIT) await runInline(jobs.map((j) => j.id));
+  if (jobs.length <= INLINE_PAGE_LIMIT) await runInline(jobs.map((j) => j.id), { concurrency: INLINE_CONCURRENCY });
 }
 
-registerHandler("page.extract", extractPageJob);
+// claim.ingest and claim.adjudicate keep the queue's default give-up: the claim is marked failed.
+registerHandler("page.extract", extractPageJob, { onGiveUp: giveUpPage });
 
-export async function extractPageJob({ claimId, payload, attempt }: Pick<JobContext, "claimId" | "payload" | "attempt">) {
+// Reached when the queue stops retrying a page without the handler having marked it, for example after
+// the function was killed on its last attempt. The claim still completes, with this page failed.
+export async function giveUpPage({ claimId, payload, error }: Pick<GiveUpContext, "claimId" | "payload" | "error">) {
+  if (!claimId) return;
+  const pageId = payload.pageId as string;
+  const marked = await db.page.updateMany({ where: { id: pageId, status: "pending" }, data: { status: "failed", error } });
+  if (marked.count === 1) await audit(claimId, "system", "page.extract_failed", { pageId, error });
+  await maybeAdjudicate(claimId);
+}
+
+export async function extractPageJob({
+  claimId,
+  payload,
+  attempt,
+  maxAttempts = 4,
+}: Pick<JobContext, "claimId" | "payload" | "attempt"> & { maxAttempts?: number }) {
   if (!claimId) throw new Error("page.extract needs a claim");
   const pageId = payload.pageId as string;
   const page = await db.page.findUniqueOrThrow({
@@ -182,11 +199,12 @@ export async function extractPageJob({ claimId, payload, attempt }: Pick<JobCont
       },
     });
   } catch (err) {
-    await db.page.update({ where: { id: pageId }, data: { error: String(err).slice(0, 1000) } });
+    const error = safeErrorText(err);
+    await db.page.update({ where: { id: pageId }, data: { error } });
     const permanent = err instanceof FileRejected || (err instanceof ExtractionError && !err.retryable);
-    if (permanent || attempt >= 4) {
+    if (permanent || attempt >= maxAttempts) {
       await db.page.update({ where: { id: pageId }, data: { status: "failed" } });
-      await audit(claimId, "system", "page.extract_failed", { pageId, error: String(err).slice(0, 500) });
+      await audit(claimId, "system", "page.extract_failed", { pageId, error });
       return maybeAdjudicate(claimId);
     }
     throw err;
@@ -218,7 +236,7 @@ async function maybeAdjudicate(claimId: string) {
   });
   if (moved.count === 1) {
     const job = await enqueue("claim.adjudicate", { claimId });
-    await runInline([job.id]);
+    await runInline([job.id], { concurrency: 1 });
   }
 }
 

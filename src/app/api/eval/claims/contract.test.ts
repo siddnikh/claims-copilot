@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, mock, test } from "bun:test";
 import { db } from "@/lib/db";
+import { cleanupTestClaims } from "@/lib/testing/claims";
 
 // The grader's request and response bytes, pinned by a snapshot recorded against the hook as it was before any
 // opt-in protection existed. With every opt-in env var unset, this snapshot must never change.
@@ -12,13 +13,17 @@ mock.module("@/lib/queue", () => ({
   registerHandler: () => {},
   dispatch: async () => {},
   runJob: async () => "skipped",
+  enqueueMany: async () => [],
+  runInline: async () => [],
   sweep: async () => 0,
 }));
 
 const { POST } = await import("./route");
 const { GET } = await import("./[id]/route");
 
-const PREFIX = "TEST-CONTRACT-";
+// Unique per run: claims that collected audit events cannot be deleted, so ids must not repeat.
+const RUN = crypto.randomUUID().slice(0, 8);
+const PREFIX = `TEST-CONTRACT-${RUN}-`;
 const OPT_IN_VARS = [
   "EVAL_HOOK_TOKEN",
   "EVAL_HOOK_UNTIL",
@@ -29,7 +34,7 @@ const OPT_IN_VARS = [
 ];
 
 const cleanup = async () => {
-  await db.claim.deleteMany({ where: { externalId: { startsWith: PREFIX } } });
+  await cleanupTestClaims({ externalId: { startsWith: PREFIX } });
 };
 
 beforeAll(cleanup);
@@ -59,7 +64,8 @@ async function capture(res: Response, idToMask?: string) {
   return {
     status: res.status,
     contentType: res.headers.get("content-type"),
-    body: idToMask ? text.replaceAll(idToMask, "<row-id>") : text,
+    // The run token is masked so the snapshot keeps the exact bytes the grader saw before it existed.
+    body: (idToMask ? text.replaceAll(idToMask, "<row-id>") : text).replaceAll(`${RUN}-`, ""),
   };
 }
 
