@@ -1,7 +1,7 @@
 // Live extraction scorecard against the gold set. Needs ANTHROPIC_API_KEY; no database.
 //
 //   bun scripts/extract-gold.ts                      # CLM001..CLM020
-//   bun scripts/extract-gold.ts CLM007 CLM019        # selected claims
+//   bun scripts/extract-gold.ts CLM007 CLM019        # selected claims (or --only CLM007,CLM019)
 //   bun scripts/extract-gold.ts --fake               # offline: replays annotations through the same pipeline
 //   bun scripts/extract-gold.ts --effort low-first CLM001 CLM008   # low, re-read failing pages at medium
 //   options: --pack <dir> (default data/pack), --concurrency <n> (default 4),
@@ -29,10 +29,12 @@ const { values: opts, positionals } = parseArgs({
     effort: { type: "string" },
     escalate: { type: "string" },
     fake: { type: "boolean", default: false },
+    only: { type: "string" },
   },
 });
 
-const claimIds = positionals.length ? positionals.map((c) => c.toUpperCase()) : GOLD_CLAIM_IDS;
+const selected = [...positionals, ...(opts.only?.split(",") ?? [])].map((c) => c.trim().toUpperCase()).filter(Boolean);
+const claimIds = selected.length ? selected : GOLD_CLAIM_IDS;
 const lowFirst = opts.effort === "low-first";
 const effort = lowFirst ? "low" : ((opts.effort as Effort | undefined) ?? EXTRACTION_EFFORT);
 const escalationEffort =
@@ -222,6 +224,17 @@ async function main() {
   const fieldSummary = Object.fromEntries(
     EVAL_FIELDS.map((f) => [f, { exact: claims.filter((c) => c.fields[f].exact).length, normalized: claims.filter((c) => c.fields[f].normalized).length, of: claims.length }]),
   );
+  const extractions = outcomes.flatMap((o) => (o.extraction ? [o.extraction] : []));
+  const sourced = extractions.flatMap((e) => e.sources ?? []);
+  const lineItems = extractions.flatMap((e) => e.line_items);
+  const sources = {
+    fieldSources: sourced.length,
+    fieldBoxes: sourced.filter((x) => x.w > 0 && x.h > 0).length,
+    fieldQuotes: sourced.filter((x) => x.quote).length,
+    lines: lineItems.length,
+    lineBoxes: lineItems.filter((l) => l.box).length,
+    lineQuotes: lineItems.filter((l) => l.quote).length,
+  };
   const wall = outcomes.map((o) => o.wallMs);
   const api = outcomes.map((o) => o.calls.reduce((s, c) => s + c.latencyMs, 0));
 
@@ -260,6 +273,7 @@ async function main() {
         apiMax: Math.max(0, ...api),
       },
       pageErrors: outcomes.filter((o) => o.error).length,
+      sources,
       knownGoldCaveats: ["CLM016 gold dates are the untampered ones and appear on no document; printed discharge date is 2026-10-14."],
     },
     perClaim: claims,
@@ -285,6 +299,9 @@ async function main() {
     `cost $${totalUsd.toFixed(3)} = ₹${(totalUsd * USD_TO_INR).toFixed(2)} (₹${s.cost.inrPerClaim.toFixed(2)} per claim); tokens in ${s.cost.inputTokens} out ${s.cost.outputTokens}; cache read ${cacheRead} write ${cacheWrite} (hit rate ${s.cost.cacheHitRate === null ? "n/a" : `${(s.cost.cacheHitRate * 100).toFixed(1)}%`})`,
   );
   console.log(`escalated ${escalated.length}/${outcomes.length} pages to ${escalationEffort ?? "none"}: ${JSON.stringify(escalationReasons)}`);
+  console.log(
+    `source regions: ${sources.fieldBoxes}/${sources.fieldSources} field sources boxed (${sources.fieldQuotes} quoted); ${sources.lineBoxes}/${sources.lines} lines boxed (${sources.lineQuotes} quoted)`,
+  );
   console.log(`latency per page: wall mean ${s.latencyPerPageMs.wallMean} ms, p95 ${s.latencyPerPageMs.wallP95} ms; page errors ${s.pageErrors}`);
   console.log(`wrote ${outPath}`);
 }
