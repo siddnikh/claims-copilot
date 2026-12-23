@@ -1,0 +1,2555 @@
+{
+  "schema": 1,
+  "meta": {
+    "mode": "live",
+    "startedAt": "2026-12-23T15:21:33.708Z",
+    "finishedAt": "2026-12-23T15:27:00.623Z",
+    "git": {
+      "commit": "2124c5c11fd5efd1dee99407c72e2b6e2baf3ded",
+      "dirty": false
+    },
+    "gold": {
+      "path": "data/gold/gold_set_20.json",
+      "sha256": "179ae1633c7ee6a97f9c28112e6546bf663df131f8b885cd6dd85baaa5eb1e4f",
+      "cases": 20
+    },
+    "caseFiles": [
+      {
+        "path": "evals/cases/example-duplicate-bill.json",
+        "sha256": "a61e0fd24b61cec8526ce0eb2d904b2ce2b364a7c9a0a8b3bc26c2d8ddcc4824",
+        "cases": 1
+      }
+    ],
+    "rulesetVersion": "2026-12-23.1",
+    "engineVersion": "1.1.0",
+    "extraction": {
+      "model": "claude-opus-5-5",
+      "effort": "medium"
+    },
+    "target": null,
+    "usdToInr": 85,
+    "argv": [
+      "--live",
+      "--yes",
+      "--concurrency",
+      "4"
+    ]
+  },
+  "metrics": {
+    "claims": 21,
+    "failed": 0,
+    "fields": {
+      "patient_name": {
+        "tp": 21,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "admission_date": {
+        "tp": 21,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "discharge_date": {
+        "tp": 20,
+        "fp": 1,
+        "fn": 1,
+        "precision": 0.9523809523809523,
+        "recall": 0.9523809523809523,
+        "f1": 0.9523809523809523
+      },
+      "diagnosis": {
+        "tp": 21,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "total_billed": {
+        "tp": 21,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      }
+    },
+    "fieldsMicro": {
+      "tp": 104,
+      "fp": 1,
+      "fn": 1,
+      "precision": 0.9904761904761905,
+      "recall": 0.9904761904761905,
+      "f1": 0.9904761904761905
+    },
+    "lineItems": {
+      "claims": 21,
+      "gold": 196,
+      "matched": 196,
+      "extra": 0,
+      "recall": 1
+    },
+    "payable": {
+      "scored": 21,
+      "exactMatch": 21,
+      "exactMatchRate": 1,
+      "meanAbsError": 0,
+      "p95AbsError": 0,
+      "maxAbsError": 0
+    },
+    "decision": {
+      "correct": 21,
+      "accuracy": 1,
+      "confusion": {
+        "approve": {
+          "approve": 6,
+          "partial": 0,
+          "reject": 0,
+          "query": 0,
+          "none": 0
+        },
+        "partial": {
+          "approve": 0,
+          "partial": 12,
+          "reject": 0,
+          "query": 0,
+          "none": 0
+        },
+        "reject": {
+          "approve": 0,
+          "partial": 0,
+          "reject": 0,
+          "query": 0,
+          "none": 0
+        },
+        "query": {
+          "approve": 0,
+          "partial": 0,
+          "reject": 0,
+          "query": 3,
+          "none": 0
+        }
+      }
+    },
+    "fraud": {
+      "micro": {
+        "tp": 3,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      },
+      "perFlag": {
+        "duplicate_bill": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "impossible_dates": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "total_mismatch": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "name_age_mismatch": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "precision": null,
+          "recall": null,
+          "f1": null
+        }
+      },
+      "exactClaims": 21,
+      "unknownFlags": []
+    },
+    "cost": {
+      "usdToInr": 85,
+      "calls": 97,
+      "failedCalls": 0,
+      "usd": 2.0505378000000007,
+      "inr": 174.29571300000006,
+      "usdPerClaim": 0.09764465714285718,
+      "inrPerClaim": 8.29979585714286,
+      "inputTokens": 293972,
+      "outputTokens": 38339,
+      "cacheReadTokens": 443889,
+      "byStep": {
+        "page.extract": {
+          "calls": 97,
+          "usd": 2.0505378000000007,
+          "inr": 174.295713
+        }
+      }
+    },
+    "latencyMs": {
+      "source": [
+        "in_process"
+      ],
+      "download": {
+        "n": 21,
+        "mean": 6.5,
+        "p50": 4.4,
+        "p95": 16.4,
+        "max": 16.9
+      },
+      "pageExtraction": {
+        "n": 97,
+        "mean": 6038.8,
+        "p50": 5011.1,
+        "p95": 11149,
+        "max": 14008.2
+      },
+      "adjudication": {
+        "n": 21,
+        "mean": 4363,
+        "p50": 4196.3,
+        "p95": 9095.3,
+        "max": 9816.9
+      },
+      "total": {
+        "n": 21,
+        "mean": 15564.2,
+        "p50": 14668.5,
+        "p95": 21374.7,
+        "max": 23109.2
+      }
+    }
+  },
+  "perClaim": [
+    {
+      "claim_id": "CLM001",
+      "source": "data/gold/gold_set_20.json",
+      "status": "ready",
+      "error": null,
+      "fields": {
+        "patient_name": {
+          "predicted": "Geeta Menon",
+          "expected": "Geeta Menon",
+          "match": true,
+          "tp": 1,
+          "fp": 0,
+          "fn": 0
+        },
+        "admission_date": {
+          "predicted": "2026-11-21",
+          "expected": "2026-11-21",
+          "match": true,
+          "tp": 1,
+          "fp": 0,
+          "fn": 0
+        },
+        "discharge_date": {
+          "predicted": "2026-11-27",
+          "expected": "2026-11-27",
+          "match": true,
+          "tp": 1,
+          "fp": 0,
+          "fn": 0
+        },
+        "diagnosis": {
+          "predicted": "Dengue fever",
+          "expected": "Dengue fever",
+          "match": true,
+          "tp": 1,
+          "fp": 0,
+          "fn": 0
+        },
+        "total_billed": {
+          "predicted": 51950,
+          "expected": 51950,
+          "match": true,
+          "tp": 1,
+          "fp": 0,
+          "fn": 0
+        }
+      },
+      "lines": {
+        "gold": 8,
+        "predicted": 8,
+        "matched": 8,
+        "extra": 0,
+        "recall": 1
+      },
+      "decision": {
+        "expected": "approve",
+        "predicted": "approve",
+        "match": true
+      },
+      "payable": {
+        "expected": 51300,
+        "predicted": 51300,
+        "absError": 0,
+        "exact": true
+      },
+      "fraud": {
+        "expected": [],
+        "predicted": [],
+        "exact": true,
+        "perFlag": {
+          "duplicate_bill": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0
+          },
+          "impossible_dates": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0
+          },
+          "total_mismatch": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0
+          },
+          "name_age_mismatch": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0
+          }
+        },
+        "unknown": []
+      },
+      "ruleset_version": "SMART@2026-12-23.1",
+      "timings": {
+        "downloadMs": 2.5,
+        "pageExtractionMs": [
+          9975.9,
+          4318.6,
+          4156.7,
+          5011.1,
+          4957.3
+        ],
+        "adjudicationMs": 9816.9,
+        "totalMs": 19795.7,
+        "source": "in_process"
+      },
+      "costUsd": 0.1889986,
+      "notes": []
+    },
+    {
+      "claim_id": "CLM002",
+      "source": "data/gold/gold_set_20.json",
+      "status": "ready",
+      "error": null,
+      "fields": {
+        "patient_name": {
+          "predicted": "Dinesh Naidu",
+          "expected": "Dinesh Naidu",
+          "match": true,
+          "tp": 1,
+          "fp": 0,
+          "fn": 0
+        },
+        "admission_date": {
+          "predicted": "2026-10-02",
+          "expected": "2026-10-02",
+          "match": true,
+          "tp": 1,
+          "fp": 0,
+          "fn": 0
+        },
+        "discharge_date": {
+          "predicted": "2026-10-04",
+          "expected": "2026-10-04",
+          "match": true,
+          "tp": 1,
+          "fp": 0,
+          "fn": 0
+        },
+        "diagnosis": {
+          "predicted": "Pneumonia",
+          "expected": "Pneumonia",
+          "match": true,
+          "tp": 1,
+          "fp": 0,
+          "fn": 0
+        },
+        "total_billed": {
+          "predicted": 32900,
+          "expected": 32900,
+          "match": true,
+          "tp": 1,
+          "fp": 0,
+          "fn": 0
+        }
+      },
+      "lines": {
+        "gold": 9,
+        "predicted": 9,
+        "matched": 9,
+        "extra": 0,
+        "recall": 1
+      },
+      "decision": {
+        "expected": "partial",
+        "predicted": "partial",
+        "match": true
+      },
+      "payable": {
+        "expected": 29900,
+        "predicted": 29900,
+        "absError": 0,
+        "exact": true
+      },
+      "fraud": {
+        "expected": [],
+        "predicted": [],
+        "exact": true,
+        "perFlag": {
+          "duplicate_bill": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0
+          },
+          "impossible_dates": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0
+          },
+          "total_mismatch": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0
+          },
+          "name_age_mismatch": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0
+          }
+        },
+        "unknown": []
+      },
+      "ruleset_version": "SMART@2026-12-23.1",
+      "timings": {
+        "downloadMs": 4,
+        "pageExtractionMs": [
+          5405.2,
+          4236.8,
+          4571.1,
+          11162.4,
+          5079.5
+        ],
+        "adjudicationMs": 2191,
+        "totalMs": 13358.5,
+        "source": "in_process"
+      },
+      "costUsd": 0.099537,
+      "notes": []
+    },
+    {
+      "claim_id": "CLM003",
+      "source": "data/gold/gold_set_20.json",
+      "status": "ready",
+      "error": null,
+      "fields": {
+        "patient_name": {
+          "predicted": "Venkat Pillai",
+          "expected": "Venkat Pillai",
+          "match": true,
+          "tp": 1,
+          "fp": 0,
+          "fn": 0
+        },
+        "admission_date": {
+          "predicted": "2026-11-21",
+          "expected": "2026-11-21",
+          "match": true,
+          "tp": 1,
+          "fp": 0,
+          "fn": 0
+        },
+        "discharge_date": {
+          "predicted": "2026-11-27",
+          "expected": "2026-11-27",
+          "match": true,
+          "tp": 1,
+          "fp": 0,
+          "fn": 0
+        },
+        "diagnosis": {
+          "predicted": "Dengue fever",
+          "expected": "Dengue fever",
+          "match": true,
+          "tp": 1,
+          "fp": 0,
+          "fn": 0
+        },
+        "total_billed": {
+          "predicted": 139300,
+          "expected": 139300,
+          "match": true,
+          "tp": 1,
+          "fp": 0,
+          "fn": 0
+        }
+      },
+      "lines": {
+        "gold": 9,
+        "predicted": 9,
+        "matched": 9,
+        "extra": 0,
+        "recall": 1
+      },
+      "decision": {
+        "expected": "partial",
+        "predicted": "partial",
+        "match": true
+      },
+      "payable": {
+        "expected": 83767,
+        "predicted": 83767,
+        "absError": 0,
+        "exact": true
+      },
+      "fraud": {
+        "expected": [],
+        "predicted": [],
+        "exact": true,
+        "perFlag": {
+          "duplicate_bill": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0
+          },
+          "impossible_dates": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0
+          },
+          "total_mismatch": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0
+          },
+          "name_age_mismatch": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0
+          }
+        },
+        "unknown": []
+      },
+      "ruleset_version": "SMART@2026-12-23.1",
+      "timings": {
+        "downloadMs": 5,
+        "pageExtractionMs": [
+          4390.9,
+          4675.2,
+          9453,
+          5689.3,
+          4795.2
+        ],
+        "adjudicationMs": 3897.5,
+        "totalMs": 13356.6,
+        "source": "in_process"
+      },
+      "costUsd": 0.09578499999999998,
+      "notes": []
+    },
+    {
+      "claim_id": "CLM004",
+      "source": "data/gold/gold_set_20.json",
+      "status": "ready",
+      "error": null,
+      "fields": {
+        "patient_name": {
+          "predicted": "Lalitha Bhatt",
+          "expected": "Lalitha Bhatt",
+          "match": true,
+          "tp": 1,
+          "fp": 0,
+          "fn": 0
+        },
+        "admission_date": {
+          "predicted": "2026-10-04",
+          "expected": "2026-10-04",
+          "match": true,
+          "tp": 1,
+          "fp": 0,
+          "fn": 0
+        },
+        "discharge_date": {
+          "predicted": "2026-10-07",
+          "expected": "2026-10-07",
+          "match": true,
+          "tp": 1,
+          "fp": 0,
+          "fn": 0
+        },
+        "diagnosis": {
+          "predicted": "Typhoid fever",
+          "expected": "Typhoid fever",
+          "match": true,
+          "tp": 1,
+          "fp": 0,
+          "fn": 0
+        },
+        "total_billed": {
+          "predicted": 35950,
+          "expected": 35950,
+          "match": true,
+          "tp": 1,
+          "fp": 0,
+          "fn": 0
+        }
+      },
+      "lines": {
+        "gold": 7,
+        "predicted": 7,
+        "matched": 7,
+        "extra": 0,
+        "recall": 1
+      },
+      "decision": {
+        "expected": "approve",
+        "predicted": "approve",
+        "match": true
+      },
+      "payable": {
+        "expected": 35700,
+        "predicted": 35700,
+        "absError": 0,
+        "exact": true
+      },
+      "fraud": {
+        "expected": [],
+        "predicted": [],
+        "exact": true,
+        "perFlag": {
+          "duplicate_bill": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0
+          },
+          "impossible_dates": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0
+          },
+          "total_mismatch": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0
+          },
+          "name_age_mismatch": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0
+          }
+        },
+        "unknown": []
+      },
+      "ruleset_version": "FAMILY@2026-12-23.1",
+      "timings": {
+        "downloadMs": 16.9,
+        "pageExtractionMs": [
+          9141.5,
+          5642.6,
+          4450.2,
+          5702.4
+        ],
+        "adjudicationMs": 5127.8,
+        "totalMs": 14286.6,
+        "source": "in_process"
+      },
+      "costUsd": 0.0762304,
+      "notes": []
+    },
+    {
+      "claim_id": "CLM005",
+      "source": "data/gold/gold_set_20.json",
+      "status": "ready",
+      "error": null,
+      "fields": {
+        "patient_name": {
+          "predicted": "Mohan Joshi",
+          "expected": "Mohan Joshi",
+          "match": true,
+          "tp": 1,
+          "fp": 0,
+          "fn": 0
+        },
+        "admission_date": {
+          "predicted": "2026-10-04",
+          "expected": "2026-10-04",
+          "match": true,
+          "tp": 1,
+          "fp": 0,
+          "fn": 0
+        },
+        "discharge_date": {
+          "predicted": "2026-10-07",
+          "expected": "2026-10-07",
+          "match": true,
+          "tp": 1,
+          "fp": 0,
+          "fn": 0
+        },
+        "diagnosis": {
+          "predicted": "Pneumonia",
+          "expected": "Pneumonia",
+          "match": true,
+          "tp": 1,
+          "fp": 0,
+          "fn": 0
+        },
+        "total_billed": {
+          "predicted": 53200,
+          "expected": 53200,
+          "match": true,
+          "tp": 1,
+          "fp": 0,
+          "fn": 0
+        }
+      },
+      "lines": {
+        "gold": 8,
+        "predicted": 8,
+        "matched": 8,
+        "extra": 0,
+        "recall": 1
+      },
+      "decision": {
+        "expected": "partial",
+        "predicted": "partial",
+        "match": true
+      },
+      "payable": {
+        "expected": 33733,
+        "predicted": 33733,
+        "absError": 0,
+        "exact": true
+      },
+      "fraud": {
+        "expected": [],
+        "predicted": [],
+        "exact": true,
+        "perFlag": {
+          "duplicate_bill": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0
+          },
+          "impossible_dates": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0
+          },
+          "total_mismatch": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0
+          },
+          "name_age_mismatch": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0
+          }
+        },
+        "unknown": []
+      },
+      "ruleset_version": "FAMILY@2026-12-23.1",
+      "timings": {
+        "downloadMs": 9.1,
+        "pageExtractionMs": [
+          5386.5,
+          5450.6,
+          4151.9,
+          8362.5
+        ],
+        "adjudicationMs": 5056,
+        "totalMs": 13432.3,
+        "source": "in_process"
+      },
+      "costUsd": 0.0807304,
+      "notes": []
+    },
+    {
+      "claim_id": "CLM006",
+      "source": "data/gold/gold_set_20.json",
+      "status": "ready",
+      "error": null,
+      "fields": {
+        "patient_name": {
+          "predicted": "Anita Iyer",
+          "expected": "Anita Iyer",
+          "match": true,
+          "tp": 1,
+          "fp": 0,
+          "fn": 0
+        },
+        "admission_date": {
+          "predicted": "2026-11-05",
+          "expected": "2026-11-05",
+          "match": true,
+          "tp": 1,
+          "fp": 0,
+          "fn": 0
+        },
+        "discharge_date": {
+          "predicted": "2026-11-07",
+          "expected": "2026-11-07",
+          "match": true,
+          "tp": 1,
+          "fp": 0,
+          "fn": 0
+        },
+        "diagnosis": {
+          "predicted": "Acute appendicitis",
+          "expected": "Acute appendicitis",
+          "match": true,
+          "tp": 1,
+          "fp": 0,
+          "fn": 0
+        },
+        "total_billed": {
+          "predicted": 85600,
+          "expected": 85600,
+          "match": true,
+          "tp": 1,
+          "fp": 0,
+          "fn": 0
+        }
+      },
+      "lines": {
+        "gold": 10,
+        "predicted": 10,
+        "matched": 10,
+        "extra": 0,
+        "recall": 1
+      },
+      "decision": {
+        "expected": "approve",
+        "predicted": "approve",
+        "match": true
+      },
+      "payable": {
+        "expected": 84400,
+        "predicted": 84400,
+        "absError": 0,
+        "exact": true
+      },
+      "fraud": {
+        "expected": [],
+        "predicted": [],
+        "exact": true,
+        "perFlag": {
+          "duplicate_bill": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0
+          },
+          "impossible_dates": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0
+          },
+          "total_mismatch": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0
+          },
+          "name_age_mismatch": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0
+          }
+        },
+        "unknown": []
+      },
+      "ruleset_version": "FAMILY@2026-12-23.1",
+      "timings": {
+        "downloadMs": 2.9,
+        "pageExtractionMs": [
+          4385.7,
+          10413.4,
+          5323.7,
+          4058.3
+        ],
+        "adjudicationMs": 5346.6,
+        "totalMs": 15763.3,
+        "source": "in_process"
+      },
+      "costUsd": 0.0813104,
+      "notes": []
+    },
+    {
+      "claim_id": "CLM007",
+      "source": "data/gold/gold_set_20.json",
+      "status": "ready",
+      "error": null,
+      "fields": {
+        "patient_name": {
+          "predicted": "Naveen Iyer",
+          "expected": "Naveen Iyer",
+          "match": true,
+          "tp": 1,
+          "fp": 0,
+          "fn": 0
+        },
+        "admission_date": {
+          "predicted": "2026-10-14",
+          "expected": "2026-10-14",
+          "match": true,
+          "tp": 1,
+          "fp": 0,
+          "fn": 0
+        },
+        "discharge_date": {
+          "predicted": "2026-10-20",
+          "expected": "2026-10-20",
+          "match": true,
+          "tp": 1,
+          "fp": 0,
+          "fn": 0
+        },
+        "diagnosis": {
+          "predicted": "Pneumonia",
+          "expected": "Pneumonia",
+          "match": true,
+          "tp": 1,
+          "fp": 0,
+          "fn": 0
+        },
+        "total_billed": {
+          "predicted": 84900,
+          "expected": 84900,
+          "match": true,
+          "tp": 1,
+          "fp": 0,
+          "fn": 0
+        }
+      },
+      "lines": {
+        "gold": 8,
+        "predicted": 8,
+        "matched": 8,
+        "extra": 0,
+        "recall": 1
+      },
+      "decision": {
+        "expected": "approve",
+        "predicted": "approve",
+        "match": true
+      },
+      "payable": {
+        "expected": 83900,
+        "predicted": 83900,
+        "absError": 0,
+        "exact": true
+      },
+      "fraud": {
+        "expected": [],
+        "predicted": [],
+        "exact": true,
+        "perFlag": {
+          "duplicate_bill": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0
+          },
+          "impossible_dates": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0
+          },
+          "total_mismatch": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0
+          },
+          "name_age_mismatch": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0
+          }
+        },
+        "unknown": []
+      },
+      "ruleset_version": "FAMILY@2026-12-23.1",
+      "timings": {
+        "downloadMs": 9.5,
+        "pageExtractionMs": [
+          10740.4,
+          10361.6,
+          5094.9,
+          4019,
+          4303.2
+        ],
+        "adjudicationMs": 5240.4,
+        "totalMs": 15990.6,
+        "source": "in_process"
+      },
+      "costUsd": 0.10796499999999998,
+      "notes": []
+    },
+    {
+      "claim_id": "CLM008",
+      "source": "data/gold/gold_set_20.json",
+      "status": "ready",
+      "error": null,
+      "fields": {
+        "patient_name": {
+          "predicted": "Arvind Rao",
+          "expected": "Arvind Rao",
+          "match": true,
+          "tp": 1,
+          "fp": 0,
+          "fn": 0
+        },
+        "admission_date": {
+          "predicted": "2026-11-17",
+          "expected": "2026-11-17",
+          "match": true,
+          "tp": 1,
+          "fp": 0,
+          "fn": 0
+        },
+        "discharge_date": {
+          "predicted": "2026-11-22",
+          "expected": "2026-11-22",
+          "match": true,
+          "tp": 1,
+          "fp": 0,
+          "fn": 0
+        },
+        "diagnosis": {
+          "predicted": "Dengue fever",
+          "expected": "Dengue fever",
+          "match": true,
+          "tp": 1,
+          "fp": 0,
+          "fn": 0
+        },
+        "total_billed": {
+          "predicted": 57250,
+          "expected": 57250,
+          "match": true,
+          "tp": 1,
+          "fp": 0,
+          "fn": 0
+        }
+      },
+      "lines": {
+        "gold": 8,
+        "predicted": 8,
+        "matched": 8,
+        "extra": 0,
+        "recall": 1
+      },
+      "decision": {
+        "expected": "query",
+        "predicted": "query",
+        "match": true
+      },
+      "payable": {
+        "expected": 43743,
+        "predicted": 43743,
+        "absError": 0,
+        "exact": true
+      },
+      "fraud": {
+        "expected": [
+          "total_mismatch"
+        ],
+        "predicted": [
+          "total_mismatch"
+        ],
+        "exact": true,
+        "perFlag": {
+          "duplicate_bill": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0
+          },
+          "impossible_dates": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0
+          },
+          "total_mismatch": {
+            "tp": 1,
+            "fp": 0,
+            "fn": 0
+          },
+          "name_age_mismatch": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0
+          }
+        },
+        "unknown": []
+      },
+      "ruleset_version": "SMART@2026-12-23.1",
+      "timings": {
+        "downloadMs": 4.1,
+        "pageExtractionMs": [
+          3995.2,
+          4828.5,
+          5370.9,
+          9494.2
+        ],
+        "adjudicationMs": 2522,
+        "totalMs": 12024.5,
+        "source": "in_process"
+      },
+      "costUsd": 0.0790704,
+      "notes": []
+    },
+    {
+      "claim_id": "CLM009",
+      "source": "data/gold/gold_set_20.json",
+      "status": "ready",
+      "error": null,
+      "fields": {
+        "patient_name": {
+          "predicted": "Arvind Chauhan",
+          "expected": "Arvind Chauhan",
+          "match": true,
+          "tp": 1,
+          "fp": 0,
+          "fn": 0
+        },
+        "admission_date": {
+          "predicted": "2026-10-22",
+          "expected": "2026-10-22",
+          "match": true,
+          "tp": 1,
+          "fp": 0,
+          "fn": 0
+        },
+        "discharge_date": {
+          "predicted": "2026-10-28",
+          "expected": "2026-10-28",
+          "match": true,
+          "tp": 1,
+          "fp": 0,
+          "fn": 0
+        },
+        "diagnosis": {
+          "predicted": "Fracture of radius",
+          "expected": "Fracture of radius",
+          "match": true,
+          "tp": 1,
+          "fp": 0,
+          "fn": 0
+        },
+        "total_billed": {
+          "predicted": 125700,
+          "expected": 125700,
+          "match": true,
+          "tp": 1,
+          "fp": 0,
+          "fn": 0
+        }
+      },
+      "lines": {
+        "gold": 11,
+        "predicted": 11,
+        "matched": 11,
+        "extra": 0,
+        "recall": 1
+      },
+      "decision": {
+        "expected": "partial",
+        "predicted": "partial",
+        "match": true
+      },
+      "payable": {
+        "expected": 100080,
+        "predicted": 100080,
+        "absError": 0,
+        "exact": true
+      },
+      "fraud": {
+        "expected": [],
+        "predicted": [],
+        "exact": true,
+        "perFlag": {
+          "duplicate_bill": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0
+          },
+          "impossible_dates": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0
+          },
+          "total_mismatch": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0
+          },
+          "name_age_mismatch": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0
+          }
+        },
+        "unknown": []
+      },
+      "ruleset_version": "SENIOR@2026-12-23.1",
+      "timings": {
+        "downloadMs": 8.3,
+        "pageExtractionMs": [
+          5215.6,
+          5412.7,
+          4972.6,
+          4158.3,
+          9763.6
+        ],
+        "adjudicationMs": 2549.1,
+        "totalMs": 16480.7,
+        "source": "in_process"
+      },
+      "costUsd": 0.09895699999999999,
+      "notes": []
+    },
+    {
+      "claim_id": "CLM010",
+      "source": "data/gold/gold_set_20.json",
+      "status": "ready",
+      "error": null,
+      "fields": {
+        "patient_name": {
+          "predicted": "Anita Das",
+          "expected": "Anita Das",
+          "match": true,
+          "tp": 1,
+          "fp": 0,
+          "fn": 0
+        },
+        "admission_date": {
+          "predicted": "2026-10-14",
+          "expected": "2026-10-14",
+          "match": true,
+          "tp": 1,
+          "fp": 0,
+          "fn": 0
+        },
+        "discharge_date": {
+          "predicted": "2026-10-18",
+          "expected": "2026-10-18",
+          "match": true,
+          "tp": 1,
+          "fp": 0,
+          "fn": 0
+        },
+        "diagnosis": {
+          "predicted": "Typhoid fever",
+          "expected": "Typhoid fever",
+          "match": true,
+          "tp": 1,
+          "fp": 0,
+          "fn": 0
+        },
+        "total_billed": {
+          "predicted": 68100,
+          "expected": 68100,
+          "match": true,
+          "tp": 1,
+          "fp": 0,
+          "fn": 0
+        }
+      },
+      "lines": {
+        "gold": 9,
+        "predicted": 9,
+        "matched": 9,
+        "extra": 0,
+        "recall": 1
+      },
+      "decision": {
+        "expected": "partial",
+        "predicted": "partial",
+        "match": true
+      },
+      "payable": {
+        "expected": 44145,
+        "predicted": 44145,
+        "absError": 0,
+        "exact": true
+      },
+      "fraud": {
+        "expected": [],
+        "predicted": [],
+        "exact": true,
+        "perFlag": {
+          "duplicate_bill": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0
+          },
+          "impossible_dates": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0
+          },
+          "total_mismatch": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0
+          },
+          "name_age_mismatch": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0
+          }
+        },
+        "unknown": []
+      },
+      "ruleset_version": "FAMILY@2026-12-23.1",
+      "timings": {
+        "downloadMs": 3.1,
+        "pageExtractionMs": [
+          4270.1,
+          5381.5,
+          4271.4,
+          9134.7
+        ],
+        "adjudicationMs": 5183.9,
+        "totalMs": 14323,
+        "source": "in_process"
+      },
+      "costUsd": 0.08104239999999999,
+      "notes": []
+    },
+    {
+      "claim_id": "CLM011",
+      "source": "data/gold/gold_set_20.json",
+      "status": "ready",
+      "error": null,
+      "fields": {
+        "patient_name": {
+          "predicted": "Shobha Kulkarni",
+          "expected": "Shobha Kulkarni",
+          "match": true,
+          "tp": 1,
+          "fp": 0,
+          "fn": 0
+        },
+        "admission_date": {
+          "predicted": "2026-10-25",
+          "expected": "2026-10-25",
+          "match": true,
+          "tp": 1,
+          "fp": 0,
+          "fn": 0
+        },
+        "discharge_date": {
+          "predicted": "2026-10-28",
+          "expected": "2026-10-28",
+          "match": true,
+          "tp": 1,
+          "fp": 0,
+          "fn": 0
+        },
+        "diagnosis": {
+          "predicted": "Acute appendicitis",
+          "expected": "Acute appendicitis",
+          "match": true,
+          "tp": 1,
+          "fp": 0,
+          "fn": 0
+        },
+        "total_billed": {
+          "predicted": 114750,
+          "expected": 114750,
+          "match": true,
+          "tp": 1,
+          "fp": 0,
+          "fn": 0
+        }
+      },
+      "lines": {
+        "gold": 10,
+        "predicted": 10,
+        "matched": 10,
+        "extra": 0,
+        "recall": 1
+      },
+      "decision": {
+        "expected": "approve",
+        "predicted": "approve",
+        "match": true
+      },
+      "payable": {
+        "expected": 114500,
+        "predicted": 114500,
+        "absError": 0,
+        "exact": true
+      },
+      "fraud": {
+        "expected": [],
+        "predicted": [],
+        "exact": true,
+        "perFlag": {
+          "duplicate_bill": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0
+          },
+          "impossible_dates": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0
+          },
+          "total_mismatch": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0
+          },
+          "name_age_mismatch": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0
+          }
+        },
+        "unknown": []
+      },
+      "ruleset_version": "SMART@2026-12-23.1",
+      "timings": {
+        "downloadMs": 12.1,
+        "pageExtractionMs": [
+          5108.4,
+          4883.5,
+          4816.9,
+          10934.2,
+          4090.1
+        ],
+        "adjudicationMs": 4183.8,
+        "totalMs": 15131.5,
+        "source": "in_process"
+      },
+      "costUsd": 0.10026499999999999,
+      "notes": []
+    },
+    {
+      "claim_id": "CLM012",
+      "source": "data/gold/gold_set_20.json",
+      "status": "ready",
+      "error": null,
+      "fields": {
+        "patient_name": {
+          "predicted": "Prakash Bhatt",
+          "expected": "Prakash Bhatt",
+          "match": true,
+          "tp": 1,
+          "fp": 0,
+          "fn": 0
+        },
+        "admission_date": {
+          "predicted": "2026-10-08",
+          "expected": "2026-10-08",
+          "match": true,
+          "tp": 1,
+          "fp": 0,
+          "fn": 0
+        },
+        "discharge_date": {
+          "predicted": "2026-10-09",
+          "expected": "2026-10-09",
+          "match": true,
+          "tp": 1,
+          "fp": 0,
+          "fn": 0
+        },
+        "diagnosis": {
+          "predicted": "Cataract",
+          "expected": "Cataract",
+          "match": true,
+          "tp": 1,
+          "fp": 0,
+          "fn": 0
+        },
+        "total_billed": {
+          "predicted": 107800,
+          "expected": 107800,
+          "match": true,
+          "tp": 1,
+          "fp": 0,
+          "fn": 0
+        }
+      },
+      "lines": {
+        "gold": 11,
+        "predicted": 11,
+        "matched": 11,
+        "extra": 0,
+        "recall": 1
+      },
+      "decision": {
+        "expected": "partial",
+        "predicted": "partial",
+        "match": true
+      },
+      "payable": {
+        "expected": 40000,
+        "predicted": 40000,
+        "absError": 0,
+        "exact": true
+      },
+      "fraud": {
+        "expected": [],
+        "predicted": [],
+        "exact": true,
+        "perFlag": {
+          "duplicate_bill": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0
+          },
+          "impossible_dates": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0
+          },
+          "total_mismatch": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0
+          },
+          "name_age_mismatch": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0
+          }
+        },
+        "unknown": []
+      },
+      "ruleset_version": "SMART@2026-12-23.1",
+      "timings": {
+        "downloadMs": 4.1,
+        "pageExtractionMs": [
+          4661.8,
+          5530.5,
+          4526.9,
+          3895,
+          11149
+        ],
+        "adjudicationMs": 3056.9,
+        "totalMs": 18106.9,
+        "source": "in_process"
+      },
+      "costUsd": 0.10330499999999998,
+      "notes": []
+    },
+    {
+      "claim_id": "CLM013",
+      "source": "data/gold/gold_set_20.json",
+      "status": "ready",
+      "error": null,
+      "fields": {
+        "patient_name": {
+          "predicted": "Naveen Joshi",
+          "expected": "Naveen Joshi",
+          "match": true,
+          "tp": 1,
+          "fp": 0,
+          "fn": 0
+        },
+        "admission_date": {
+          "predicted": "2026-11-15",
+          "expected": "2026-11-15",
+          "match": true,
+          "tp": 1,
+          "fp": 0,
+          "fn": 0
+        },
+        "discharge_date": {
+          "predicted": "2026-11-16",
+          "expected": "2026-11-16",
+          "match": true,
+          "tp": 1,
+          "fp": 0,
+          "fn": 0
+        },
+        "diagnosis": {
+          "predicted": "Cataract",
+          "expected": "Cataract",
+          "match": true,
+          "tp": 1,
+          "fp": 0,
+          "fn": 0
+        },
+        "total_billed": {
+          "predicted": 84500,
+          "expected": 84500,
+          "match": true,
+          "tp": 1,
+          "fp": 0,
+          "fn": 0
+        }
+      },
+      "lines": {
+        "gold": 11,
+        "predicted": 11,
+        "matched": 11,
+        "extra": 0,
+        "recall": 1
+      },
+      "decision": {
+        "expected": "partial",
+        "predicted": "partial",
+        "match": true
+      },
+      "payable": {
+        "expected": 24000,
+        "predicted": 24000,
+        "absError": 0,
+        "exact": true
+      },
+      "fraud": {
+        "expected": [],
+        "predicted": [],
+        "exact": true,
+        "perFlag": {
+          "duplicate_bill": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0
+          },
+          "impossible_dates": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0
+          },
+          "total_mismatch": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0
+          },
+          "name_age_mismatch": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0
+          }
+        },
+        "unknown": []
+      },
+      "ruleset_version": "SENIOR@2026-12-23.1",
+      "timings": {
+        "downloadMs": 4.4,
+        "pageExtractionMs": [
+          5093.4,
+          4158.6,
+          5531.2,
+          4173,
+          12865.8
+        ],
+        "adjudicationMs": 4345.4,
+        "totalMs": 21374.7,
+        "source": "in_process"
+      },
+      "costUsd": 0.102801,
+      "notes": []
+    },
+    {
+      "claim_id": "CLM014",
+      "source": "data/gold/gold_set_20.json",
+      "status": "ready",
+      "error": null,
+      "fields": {
+        "patient_name": {
+          "predicted": "Geeta Saxena",
+          "expected": "Geeta Saxena",
+          "match": true,
+          "tp": 1,
+          "fp": 0,
+          "fn": 0
+        },
+        "admission_date": {
+          "predicted": "2026-11-21",
+          "expected": "2026-11-21",
+          "match": true,
+          "tp": 1,
+          "fp": 0,
+          "fn": 0
+        },
+        "discharge_date": {
+          "predicted": "2026-11-27",
+          "expected": "2026-11-27",
+          "match": true,
+          "tp": 1,
+          "fp": 0,
+          "fn": 0
+        },
+        "diagnosis": {
+          "predicted": "Pneumonia",
+          "expected": "Pneumonia",
+          "match": true,
+          "tp": 1,
+          "fp": 0,
+          "fn": 0
+        },
+        "total_billed": {
+          "predicted": 70500,
+          "expected": 70500,
+          "match": true,
+          "tp": 1,
+          "fp": 0,
+          "fn": 0
+        }
+      },
+      "lines": {
+        "gold": 7,
+        "predicted": 7,
+        "matched": 7,
+        "extra": 0,
+        "recall": 1
+      },
+      "decision": {
+        "expected": "partial",
+        "predicted": "partial",
+        "match": true
+      },
+      "payable": {
+        "expected": 56080,
+        "predicted": 56080,
+        "absError": 0,
+        "exact": true
+      },
+      "fraud": {
+        "expected": [],
+        "predicted": [],
+        "exact": true,
+        "perFlag": {
+          "duplicate_bill": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0
+          },
+          "impossible_dates": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0
+          },
+          "total_mismatch": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0
+          },
+          "name_age_mismatch": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0
+          }
+        },
+        "unknown": []
+      },
+      "ruleset_version": "SENIOR@2026-12-23.1",
+      "timings": {
+        "downloadMs": 16.4,
+        "pageExtractionMs": [
+          5261.2,
+          4238.5,
+          4653.3,
+          10502.3
+        ],
+        "adjudicationMs": 2580.5,
+        "totalMs": 13107.3,
+        "source": "in_process"
+      },
+      "costUsd": 0.0795944,
+      "notes": []
+    },
+    {
+      "claim_id": "CLM015",
+      "source": "data/gold/gold_set_20.json",
+      "status": "ready",
+      "error": null,
+      "fields": {
+        "patient_name": {
+          "predicted": "Kavita Saxena",
+          "expected": "Kavita Saxena",
+          "match": true,
+          "tp": 1,
+          "fp": 0,
+          "fn": 0
+        },
+        "admission_date": {
+          "predicted": "2026-11-24",
+          "expected": "2026-11-24",
+          "match": true,
+          "tp": 1,
+          "fp": 0,
+          "fn": 0
+        },
+        "discharge_date": {
+          "predicted": "2026-11-28",
+          "expected": "2026-11-28",
+          "match": true,
+          "tp": 1,
+          "fp": 0,
+          "fn": 0
+        },
+        "diagnosis": {
+          "predicted": "Dengue fever",
+          "expected": "Dengue fever",
+          "match": true,
+          "tp": 1,
+          "fp": 0,
+          "fn": 0
+        },
+        "total_billed": {
+          "predicted": 97000,
+          "expected": 97000,
+          "match": true,
+          "tp": 1,
+          "fp": 0,
+          "fn": 0
+        }
+      },
+      "lines": {
+        "gold": 8,
+        "predicted": 8,
+        "matched": 8,
+        "extra": 0,
+        "recall": 1
+      },
+      "decision": {
+        "expected": "partial",
+        "predicted": "partial",
+        "match": true
+      },
+      "payable": {
+        "expected": 59845,
+        "predicted": 59845,
+        "absError": 0,
+        "exact": true
+      },
+      "fraud": {
+        "expected": [],
+        "predicted": [],
+        "exact": true,
+        "perFlag": {
+          "duplicate_bill": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0
+          },
+          "impossible_dates": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0
+          },
+          "total_mismatch": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0
+          },
+          "name_age_mismatch": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0
+          }
+        },
+        "unknown": []
+      },
+      "ruleset_version": "SMART@2026-12-23.1",
+      "timings": {
+        "downloadMs": 5.1,
+        "pageExtractionMs": [
+          5413.3,
+          8530.7,
+          4100.4,
+          4810.4,
+          4790.5
+        ],
+        "adjudicationMs": 5223.3,
+        "totalMs": 14130.1,
+        "source": "in_process"
+      },
+      "costUsd": 0.098573,
+      "notes": []
+    },
+    {
+      "claim_id": "CLM016",
+      "source": "data/gold/gold_set_20.json",
+      "status": "ready",
+      "error": null,
+      "fields": {
+        "patient_name": {
+          "predicted": "Anita Bhatt",
+          "expected": "Anita Bhatt",
+          "match": true,
+          "tp": 1,
+          "fp": 0,
+          "fn": 0
+        },
+        "admission_date": {
+          "predicted": "2026-10-16",
+          "expected": "2026-10-16",
+          "match": true,
+          "tp": 1,
+          "fp": 0,
+          "fn": 0
+        },
+        "discharge_date": {
+          "predicted": "2026-10-14",
+          "expected": "2026-10-17",
+          "match": false,
+          "tp": 0,
+          "fp": 1,
+          "fn": 1
+        },
+        "diagnosis": {
+          "predicted": "Cataract",
+          "expected": "Cataract",
+          "match": true,
+          "tp": 1,
+          "fp": 0,
+          "fn": 0
+        },
+        "total_billed": {
+          "predicted": 139250,
+          "expected": 139250,
+          "match": true,
+          "tp": 1,
+          "fp": 0,
+          "fn": 0
+        }
+      },
+      "lines": {
+        "gold": 11,
+        "predicted": 11,
+        "matched": 11,
+        "extra": 0,
+        "recall": 1
+      },
+      "decision": {
+        "expected": "query",
+        "predicted": "query",
+        "match": true
+      },
+      "payable": {
+        "expected": 40000,
+        "predicted": 40000,
+        "absError": 0,
+        "exact": true
+      },
+      "fraud": {
+        "expected": [
+          "impossible_dates"
+        ],
+        "predicted": [
+          "impossible_dates"
+        ],
+        "exact": true,
+        "perFlag": {
+          "duplicate_bill": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0
+          },
+          "impossible_dates": {
+            "tp": 1,
+            "fp": 0,
+            "fn": 0
+          },
+          "total_mismatch": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0
+          },
+          "name_age_mismatch": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0
+          }
+        },
+        "unknown": []
+      },
+      "ruleset_version": "SMART@2026-12-23.1",
+      "timings": {
+        "downloadMs": 4.2,
+        "pageExtractionMs": [
+          4891.1,
+          10567.3,
+          5239.2,
+          4297.1
+        ],
+        "adjudicationMs": 4096.4,
+        "totalMs": 14668.5,
+        "source": "in_process"
+      },
+      "costUsd": 0.08139439999999999,
+      "notes": []
+    },
+    {
+      "claim_id": "CLM017",
+      "source": "data/gold/gold_set_20.json",
+      "status": "ready",
+      "error": null,
+      "fields": {
+        "patient_name": {
+          "predicted": "Prakash Saxena",
+          "expected": "Prakash Saxena",
+          "match": true,
+          "tp": 1,
+          "fp": 0,
+          "fn": 0
+        },
+        "admission_date": {
+          "predicted": "2026-10-31",
+          "expected": "2026-10-31",
+          "match": true,
+          "tp": 1,
+          "fp": 0,
+          "fn": 0
+        },
+        "discharge_date": {
+          "predicted": "2026-11-03",
+          "expected": "2026-11-03",
+          "match": true,
+          "tp": 1,
+          "fp": 0,
+          "fn": 0
+        },
+        "diagnosis": {
+          "predicted": "Fracture of radius",
+          "expected": "Fracture of radius",
+          "match": true,
+          "tp": 1,
+          "fp": 0,
+          "fn": 0
+        },
+        "total_billed": {
+          "predicted": 133450,
+          "expected": 133450,
+          "match": true,
+          "tp": 1,
+          "fp": 0,
+          "fn": 0
+        }
+      },
+      "lines": {
+        "gold": 13,
+        "predicted": 13,
+        "matched": 13,
+        "extra": 0,
+        "recall": 1
+      },
+      "decision": {
+        "expected": "approve",
+        "predicted": "approve",
+        "match": true
+      },
+      "payable": {
+        "expected": 131400,
+        "predicted": 131400,
+        "absError": 0,
+        "exact": true
+      },
+      "fraud": {
+        "expected": [],
+        "predicted": [],
+        "exact": true,
+        "perFlag": {
+          "duplicate_bill": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0
+          },
+          "impossible_dates": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0
+          },
+          "total_mismatch": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0
+          },
+          "name_age_mismatch": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0
+          }
+        },
+        "unknown": []
+      },
+      "ruleset_version": "SMART@2026-12-23.1",
+      "timings": {
+        "downloadMs": 5.3,
+        "pageExtractionMs": [
+          14008.2,
+          4112.1,
+          4939.1,
+          5024.9
+        ],
+        "adjudicationMs": 9095.3,
+        "totalMs": 23109.2,
+        "source": "in_process"
+      },
+      "costUsd": 0.0913224,
+      "notes": []
+    },
+    {
+      "claim_id": "CLM018",
+      "source": "data/gold/gold_set_20.json",
+      "status": "ready",
+      "error": null,
+      "fields": {
+        "patient_name": {
+          "predicted": "Lalitha Joshi",
+          "expected": "Lalitha Joshi",
+          "match": true,
+          "tp": 1,
+          "fp": 0,
+          "fn": 0
+        },
+        "admission_date": {
+          "predicted": "2026-11-19",
+          "expected": "2026-11-19",
+          "match": true,
+          "tp": 1,
+          "fp": 0,
+          "fn": 0
+        },
+        "discharge_date": {
+          "predicted": "2026-11-20",
+          "expected": "2026-11-20",
+          "match": true,
+          "tp": 1,
+          "fp": 0,
+          "fn": 0
+        },
+        "diagnosis": {
+          "predicted": "Cataract",
+          "expected": "Cataract",
+          "match": true,
+          "tp": 1,
+          "fp": 0,
+          "fn": 0
+        },
+        "total_billed": {
+          "predicted": 110300,
+          "expected": 110300,
+          "match": true,
+          "tp": 1,
+          "fp": 0,
+          "fn": 0
+        }
+      },
+      "lines": {
+        "gold": 11,
+        "predicted": 11,
+        "matched": 11,
+        "extra": 0,
+        "recall": 1
+      },
+      "decision": {
+        "expected": "partial",
+        "predicted": "partial",
+        "match": true
+      },
+      "payable": {
+        "expected": 24000,
+        "predicted": 24000,
+        "absError": 0,
+        "exact": true
+      },
+      "fraud": {
+        "expected": [],
+        "predicted": [],
+        "exact": true,
+        "perFlag": {
+          "duplicate_bill": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0
+          },
+          "impossible_dates": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0
+          },
+          "total_mismatch": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0
+          },
+          "name_age_mismatch": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0
+          }
+        },
+        "unknown": []
+      },
+      "ruleset_version": "SENIOR@2026-12-23.1",
+      "timings": {
+        "downloadMs": 7.2,
+        "pageExtractionMs": [
+          10454.1,
+          5094.6,
+          4364.4,
+          4591.2
+        ],
+        "adjudicationMs": 2242.2,
+        "totalMs": 12703.6,
+        "source": "in_process"
+      },
+      "costUsd": 0.0807784,
+      "notes": []
+    },
+    {
+      "claim_id": "CLM019",
+      "source": "data/gold/gold_set_20.json",
+      "status": "ready",
+      "error": null,
+      "fields": {
+        "patient_name": {
+          "predicted": "Anita Joshi",
+          "expected": "Anita Joshi",
+          "match": true,
+          "tp": 1,
+          "fp": 0,
+          "fn": 0
+        },
+        "admission_date": {
+          "predicted": "2026-11-15",
+          "expected": "2026-11-15",
+          "match": true,
+          "tp": 1,
+          "fp": 0,
+          "fn": 0
+        },
+        "discharge_date": {
+          "predicted": "2026-11-17",
+          "expected": "2026-11-17",
+          "match": true,
+          "tp": 1,
+          "fp": 0,
+          "fn": 0
+        },
+        "diagnosis": {
+          "predicted": "Pneumonia",
+          "expected": "Pneumonia",
+          "match": true,
+          "tp": 1,
+          "fp": 0,
+          "fn": 0
+        },
+        "total_billed": {
+          "predicted": 45150,
+          "expected": 45150,
+          "match": true,
+          "tp": 1,
+          "fp": 0,
+          "fn": 0
+        }
+      },
+      "lines": {
+        "gold": 7,
+        "predicted": 7,
+        "matched": 7,
+        "extra": 0,
+        "recall": 1
+      },
+      "decision": {
+        "expected": "partial",
+        "predicted": "partial",
+        "match": true
+      },
+      "payable": {
+        "expected": 33522,
+        "predicted": 33522,
+        "absError": 0,
+        "exact": true
+      },
+      "fraud": {
+        "expected": [],
+        "predicted": [],
+        "exact": true,
+        "perFlag": {
+          "duplicate_bill": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0
+          },
+          "impossible_dates": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0
+          },
+          "total_mismatch": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0
+          },
+          "name_age_mismatch": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0
+          }
+        },
+        "unknown": []
+      },
+      "ruleset_version": "FAMILY@2026-12-23.1",
+      "timings": {
+        "downloadMs": 4,
+        "pageExtractionMs": [
+          5461.7,
+          3969,
+          8209.4,
+          7402.1,
+          4605.7,
+          4600.8
+        ],
+        "adjudicationMs": 5668.5,
+        "totalMs": 15735.5,
+        "source": "in_process"
+      },
+      "costUsd": 0.12255559999999999,
+      "notes": []
+    },
+    {
+      "claim_id": "CLM020",
+      "source": "data/gold/gold_set_20.json",
+      "status": "ready",
+      "error": null,
+      "fields": {
+        "patient_name": {
+          "predicted": "Naveen Das",
+          "expected": "Naveen Das",
+          "match": true,
+          "tp": 1,
+          "fp": 0,
+          "fn": 0
+        },
+        "admission_date": {
+          "predicted": "2026-11-02",
+          "expected": "2026-11-02",
+          "match": true,
+          "tp": 1,
+          "fp": 0,
+          "fn": 0
+        },
+        "discharge_date": {
+          "predicted": "2026-11-03",
+          "expected": "2026-11-03",
+          "match": true,
+          "tp": 1,
+          "fp": 0,
+          "fn": 0
+        },
+        "diagnosis": {
+          "predicted": "Cataract",
+          "expected": "Cataract",
+          "match": true,
+          "tp": 1,
+          "fp": 0,
+          "fn": 0
+        },
+        "total_billed": {
+          "predicted": 97000,
+          "expected": 97000,
+          "match": true,
+          "tp": 1,
+          "fp": 0,
+          "fn": 0
+        }
+      },
+      "lines": {
+        "gold": 11,
+        "predicted": 11,
+        "matched": 11,
+        "extra": 0,
+        "recall": 1
+      },
+      "decision": {
+        "expected": "partial",
+        "predicted": "partial",
+        "match": true
+      },
+      "payable": {
+        "expected": 35000,
+        "predicted": 35000,
+        "absError": 0,
+        "exact": true
+      },
+      "fraud": {
+        "expected": [],
+        "predicted": [],
+        "exact": true,
+        "perFlag": {
+          "duplicate_bill": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0
+          },
+          "impossible_dates": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0
+          },
+          "total_mismatch": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0
+          },
+          "name_age_mismatch": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0
+          }
+        },
+        "unknown": []
+      },
+      "ruleset_version": "FAMILY@2026-12-23.1",
+      "timings": {
+        "downloadMs": 3.8,
+        "pageExtractionMs": [
+          5467.5,
+          4511.2,
+          4035.8,
+          4384.4,
+          11409.9
+        ],
+        "adjudicationMs": 4196.3,
+        "totalMs": 19646.2,
+        "source": "in_process"
+      },
+      "costUsd": 0.10112499999999999,
+      "notes": []
+    },
+    {
+      "claim_id": "EX-DUP-001",
+      "source": "evals/cases/example-duplicate-bill.json",
+      "status": "ready",
+      "error": null,
+      "fields": {
+        "patient_name": {
+          "predicted": "Dinesh Naidu",
+          "expected": "Dinesh Naidu",
+          "match": true,
+          "tp": 1,
+          "fp": 0,
+          "fn": 0
+        },
+        "admission_date": {
+          "predicted": "2026-10-02",
+          "expected": "2026-10-02",
+          "match": true,
+          "tp": 1,
+          "fp": 0,
+          "fn": 0
+        },
+        "discharge_date": {
+          "predicted": "2026-10-04",
+          "expected": "2026-10-04",
+          "match": true,
+          "tp": 1,
+          "fp": 0,
+          "fn": 0
+        },
+        "diagnosis": {
+          "predicted": "Pneumonia",
+          "expected": "Pneumonia",
+          "match": true,
+          "tp": 1,
+          "fp": 0,
+          "fn": 0
+        },
+        "total_billed": {
+          "predicted": 32900,
+          "expected": 32900,
+          "match": true,
+          "tp": 1,
+          "fp": 0,
+          "fn": 0
+        }
+      },
+      "lines": {
+        "gold": 9,
+        "predicted": 9,
+        "matched": 9,
+        "extra": 0,
+        "recall": 1
+      },
+      "decision": {
+        "expected": "query",
+        "predicted": "query",
+        "match": true
+      },
+      "payable": {
+        "expected": 29900,
+        "predicted": 29900,
+        "absError": 0,
+        "exact": true
+      },
+      "fraud": {
+        "expected": [
+          "duplicate_bill"
+        ],
+        "predicted": [
+          "duplicate_bill"
+        ],
+        "exact": true,
+        "perFlag": {
+          "duplicate_bill": {
+            "tp": 1,
+            "fp": 0,
+            "fn": 0
+          },
+          "impossible_dates": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0
+          },
+          "total_mismatch": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0
+          },
+          "name_age_mismatch": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 0
+          }
+        },
+        "unknown": []
+      },
+      "ruleset_version": "SMART@2026-12-23.1",
+      "timings": {
+        "downloadMs": 4.4,
+        "pageExtractionMs": [
+          4986.7,
+          4047.5,
+          4768.2,
+          10313.9,
+          5148.8
+        ],
+        "adjudicationMs": 4,
+        "totalMs": 10323.4,
+        "source": "in_process"
+      },
+      "costUsd": 0.099197,
+      "notes": []
+    }
+  ]
+}
