@@ -3,18 +3,20 @@
 //   bun scripts/extract-gold.ts                      # CLM001..CLM020
 //   bun scripts/extract-gold.ts CLM007 CLM019        # selected claims
 //   bun scripts/extract-gold.ts --fake               # offline: replays annotations through the same pipeline
-//   options: --pack <dir> (default data/pack), --concurrency <n> (default 4), --effort low|medium|high
+//   bun scripts/extract-gold.ts --effort medium --escalate none CLM001   # medium only, the old default
+//   options: --pack <dir> (default data/pack), --concurrency <n> (default 4), --effort low|medium|high (first read),
+//            --escalate low|medium|high|none (re-read effort for pages that fail the checks)
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { pdfPageCount, pdfSinglePage, sniffMime } from "@/lib/files";
-import { EXTRACTION_EFFORT, EXTRACTION_MODEL, extractPageWithModel, mergeExtractedPages, type ExtractedPage, type LlmCallRecord } from "@/lib/extraction";
+import { EXTRACTION_EFFORT, EXTRACTION_ESCALATION_EFFORT, EXTRACTION_MODEL, extractPageWithModel, mergeExtractedPages, type ExtractedPage, type LlmCallRecord } from "@/lib/extraction";
 import { annotationToExtractions, GOLD_CLAIM_IDS, goldLineAmounts, loadAnnotation, loadGoldSet, pageKey, type GoldRow } from "@/lib/extraction/gold";
 import { normalizeDate, splitDiagnosis } from "@/lib/extraction/normalize";
-import type { Effort, LlmClient, StructuredRequest, StructuredResponse } from "@/lib/llm";
+import { inferenceResidency, type Effort, type LlmClient, type StructuredRequest, type StructuredResponse } from "@/lib/llm";
 import type { DocType, PageExtraction } from "@/lib/types";
 
-const USD_TO_INR = 85;
+const USD_TO_INR = Number(process.env.USD_INR) || 85;
 const EVAL_FIELDS = ["patient_name", "admission_date", "discharge_date", "diagnosis", "total_billed"] as const;
 type EvalField = (typeof EVAL_FIELDS)[number];
 
@@ -24,12 +26,14 @@ const { values: opts, positionals } = parseArgs({
     pack: { type: "string", default: "data/pack" },
     concurrency: { type: "string", default: "4" },
     effort: { type: "string" },
+    escalate: { type: "string" },
     fake: { type: "boolean", default: false },
   },
 });
 
 const claimIds = positionals.length ? positionals.map((c) => c.toUpperCase()) : GOLD_CLAIM_IDS;
 const effort = (opts.effort as Effort | undefined) ?? EXTRACTION_EFFORT;
+const escalationEffort = opts.escalate === "none" ? null : ((opts.escalate as Effort | undefined) ?? EXTRACTION_ESCALATION_EFFORT);
 const concurrency = Math.max(1, Number(opts.concurrency));
 
 if (!opts.fake && !process.env.ANTHROPIC_API_KEY) {
@@ -54,6 +58,7 @@ type PageOutcome = {
   extraction: PageExtraction | null;
   error: string | null;
   calls: LlmCallRecord[];
+  escalation: string[];
   wallMs: number;
 };
 
@@ -96,14 +101,14 @@ async function runPage(job: PageJob): Promise<PageOutcome> {
   const started = Date.now();
   const client = opts.fake ? replayClient(annotationToExtractions(loadAnnotation(job.claimId)).get(job.key)) : undefined;
   try {
-    const { extraction, calls } = await extractPageWithModel(
+    const { extraction, calls, escalation } = await extractPageWithModel(
       { claimId: job.claimId, pageId: job.key, mimeType: job.mimeType, bytes: job.bytes },
-      { client, effort },
+      { client, effort, escalationEffort },
     );
-    return { claimId: job.claimId, key: job.key, extraction, error: null, calls, wallMs: Date.now() - started };
+    return { claimId: job.claimId, key: job.key, extraction, error: null, calls, escalation, wallMs: Date.now() - started };
   } catch (err) {
     const calls = (err as { calls?: LlmCallRecord[] }).calls ?? [];
-    return { claimId: job.claimId, key: job.key, extraction: null, error: String(err), calls, wallMs: Date.now() - started };
+    return { claimId: job.claimId, key: job.key, extraction: null, error: String(err), calls, escalation: [], wallMs: Date.now() - started };
   }
 }
 
@@ -158,7 +163,10 @@ const percentile = (xs: number[], p: number) => {
 async function main() {
   const started = new Date();
   const jobs = (await Promise.all(claimIds.map(pagesOf))).flat();
-  console.error(`${opts.fake ? "FAKE" : EXTRACTION_MODEL} effort=${effort}: ${jobs.length} pages across ${claimIds.length} claims`);
+  const residency = inferenceResidency();
+  console.error(
+    `${opts.fake ? "FAKE" : EXTRACTION_MODEL} effort=${effort} escalate=${escalationEffort ?? "none"} via ${residency.mode} ${residency.host}: ${jobs.length} pages across ${claimIds.length} claims`,
+  );
   const outcomes = await pool(jobs, concurrency, runPage);
 
   const claims = claimIds.map((claimId) => {
@@ -191,12 +199,21 @@ async function main() {
       printedTotal: { predicted: facts.printedTotalPaise.value === null ? null : facts.printedTotalPaise.value / 100, expected: annotation.bill.printed_total },
       costUsd: calls.reduce((s, c) => s + c.costUsd, 0),
       errors: mine.filter((o) => o.error).map((o) => ({ page: o.key, error: o.error })),
-      pages: mine.map((o) => ({ page: o.key, wallMs: o.wallMs, apiMs: o.calls.reduce((s, c) => s + c.latencyMs, 0), calls: o.calls, extraction: o.extraction })),
+      escalatedPages: mine.filter((o) => o.escalation.length).length,
+      pages: mine.map((o) => ({ page: o.key, escalation: o.escalation, wallMs: o.wallMs, apiMs: o.calls.reduce((s, c) => s + c.latencyMs, 0), calls: o.calls, extraction: o.extraction })),
     };
   });
 
   const allCalls = outcomes.flatMap((o) => o.calls);
   const totalUsd = allCalls.reduce((s, c) => s + c.costUsd, 0);
+  const sum = (f: (c: LlmCallRecord) => number) => allCalls.reduce((s, c) => s + f(c), 0);
+  const cacheRead = sum((c) => c.cacheReadTokens);
+  const cacheWrite = sum((c) => c.cacheWriteTokens);
+  // inputTokens already includes cache writes (see LlmCallRecord), so the prompt total is input + cache reads.
+  const promptTokens = sum((c) => c.inputTokens) + cacheRead;
+  const escalated = outcomes.filter((o) => o.escalation.length);
+  const escalationReasons: Record<string, number> = {};
+  for (const o of escalated) for (const r of o.escalation) escalationReasons[r.split(":")[0]] = (escalationReasons[r.split(":")[0]] ?? 0) + 1;
   const classified = claims.flatMap((c) => c.classification);
   const lineTotals = claims.reduce((acc, c) => ({ gold: acc.gold + c.lines.gold, matched: acc.matched + c.lines.matched, extra: acc.extra + c.lines.extra }), { gold: 0, matched: 0, extra: 0 });
   const fieldSummary = Object.fromEntries(
@@ -210,6 +227,8 @@ async function main() {
     mode: opts.fake ? "fake" : "live",
     model: EXTRACTION_MODEL,
     effort,
+    escalationEffort,
+    residency,
     claims: claimIds,
     summary: {
       fields: fieldSummary,
@@ -221,10 +240,15 @@ async function main() {
         usdPerClaim: totalUsd / claims.length,
         inrPerClaim: (totalUsd * USD_TO_INR) / claims.length,
         usdToInr: USD_TO_INR,
-        inputTokens: allCalls.reduce((s, c) => s + c.inputTokens, 0),
-        outputTokens: allCalls.reduce((s, c) => s + c.outputTokens, 0),
-        cacheReadTokens: allCalls.reduce((s, c) => s + c.cacheReadTokens, 0),
+        inputTokens: sum((c) => c.inputTokens),
+        outputTokens: sum((c) => c.outputTokens),
+        cacheReadTokens: cacheRead,
+        cacheWriteTokens: cacheWrite,
+        cacheHitRate: promptTokens ? cacheRead / promptTokens : null,
+        calls: allCalls.length,
+        callsByStep: Object.fromEntries([...new Set(allCalls.map((c) => c.step))].map((step) => [step, allCalls.filter((c) => c.step === step).length])),
       },
+      escalation: { pages: escalated.length, of: outcomes.length, rate: outcomes.length ? escalated.length / outcomes.length : 0, reasons: escalationReasons },
       latencyPerPageMs: {
         wallMean: Math.round(wall.reduce((a, b) => a + b, 0) / Math.max(wall.length, 1)),
         wallP50: percentile(wall, 50),
@@ -254,7 +278,10 @@ async function main() {
   for (const f of EVAL_FIELDS) console.log(`${f}\t${fieldSummary[f].exact}/${claims.length}\t${fieldSummary[f].normalized}/${claims.length}`);
   const s = report.summary;
   console.log(`\npage classification ${s.pageClassification.correct}/${s.pageClassification.of}; line amount recall ${lineTotals.matched}/${lineTotals.gold} (${lineTotals.extra} extra)`);
-  console.log(`cost $${totalUsd.toFixed(3)} = ₹${(totalUsd * USD_TO_INR).toFixed(2)} (₹${s.cost.inrPerClaim.toFixed(2)} per claim); cache read tokens ${s.cost.cacheReadTokens}`);
+  console.log(
+    `cost $${totalUsd.toFixed(3)} = ₹${(totalUsd * USD_TO_INR).toFixed(2)} (₹${s.cost.inrPerClaim.toFixed(2)} per claim); tokens in ${s.cost.inputTokens} out ${s.cost.outputTokens}; cache read ${cacheRead} write ${cacheWrite} (hit rate ${s.cost.cacheHitRate === null ? "n/a" : `${(s.cost.cacheHitRate * 100).toFixed(1)}%`})`,
+  );
+  console.log(`escalated ${escalated.length}/${outcomes.length} pages to ${escalationEffort ?? "none"}: ${JSON.stringify(escalationReasons)}`);
   console.log(`latency per page: wall mean ${s.latencyPerPageMs.wallMean} ms, p95 ${s.latencyPerPageMs.wallP95} ms; page errors ${s.pageErrors}`);
   console.log(`wrote ${outPath}`);
 }

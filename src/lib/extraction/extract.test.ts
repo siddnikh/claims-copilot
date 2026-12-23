@@ -3,8 +3,9 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import sharp from "sharp";
 import Anthropic from "@anthropic-ai/sdk";
-import { ExtractionError, extractPage, type LlmCallRecord } from "@/lib/extraction";
+import { ExtractionError, escalationReasons, extractPage, extractPageWithModel, type LlmCallRecord } from "@/lib/extraction";
 import { MAX_IMAGE_BYTES, MAX_LONG_EDGE, prepareImage } from "@/lib/extraction/image";
+import { normalizeExtraction } from "@/lib/extraction/normalize";
 import { costUsd, type LlmClient, type StructuredRequest, type StructuredResponse } from "@/lib/llm";
 import type { PageExtraction } from "@/lib/types";
 
@@ -37,6 +38,9 @@ const raw: PageExtraction = {
   instructions_quote: null,
 };
 
+// Lines add up to the printed total and confidence is high: a page that needs no second read.
+const cleanBill: PageExtraction = { ...raw, printed_total: 51000 };
+
 const usage = { inputTokens: 1800, outputTokens: 900, cacheReadTokens: 3000, cacheWriteTokens: 0 };
 
 function fakeClient(responses: Partial<StructuredResponse<PageExtraction>>[] | Error) {
@@ -57,7 +61,7 @@ const input = { claimId: "c1", pageId: "p1", mimeType: "application/pdf", bytes:
 
 describe("extractPage", () => {
   test("sends the page before the text, normalizes the output and logs one LlmCall", async () => {
-    const { client, requests } = fakeClient([{ parsed: raw }]);
+    const { client, requests } = fakeClient([{ parsed: cleanBill }]);
     const logged: LlmCallRecord[] = [];
     const out = await extractPage(input, { client, logCall: async (c) => void logged.push(c) });
 
@@ -68,6 +72,7 @@ describe("extractPage", () => {
     expect(out.line_items[1].category).toBe("non_payable");
 
     expect(logged).toHaveLength(1);
+    expect(requests[0].effort).toBe("low");
     expect(logged[0]).toMatchObject({ claimId: "c1", step: "page.extract", ok: true, inputTokens: 1800, outputTokens: 900, cacheReadTokens: 3000, error: null });
     expect(logged[0].costUsd).toBeCloseTo((1800 * 4 + 900 * 20 + 3000 * 0.2) / 1e6, 10);
   });
@@ -95,14 +100,53 @@ describe("extractPage", () => {
   });
 
   test("max_tokens retries once with a larger budget and low effort", async () => {
-    const { client, requests } = fakeClient([{ stopReason: "max_tokens" }, { parsed: raw }]);
+    const { client, requests } = fakeClient([{ stopReason: "max_tokens" }, { parsed: cleanBill }]);
     const logged: LlmCallRecord[] = [];
-    await extractPage(input, { client, logCall: async (c) => void logged.push(c) });
+    await extractPage(input, { client, effort: "medium", logCall: async (c) => void logged.push(c) });
     expect(requests.map((r) => [r.maxTokens, r.effort])).toEqual([
       [16000, "medium"],
       [32000, "low"],
     ]);
-    expect(logged.map((c) => c.ok)).toEqual([false, true]);
+    expect(logged.map((c) => [c.step, c.ok])).toEqual([
+      ["page.extract", false],
+      ["page.extract.retry", true],
+    ]);
+  });
+
+  test("a bill whose lines do not add up is re-read at medium and the re-read wins", async () => {
+    const reread = { ...raw, line_items: [...raw.line_items, { description: "Pharmacy", category: "pharmacy" as const, quantity: null, rate: null, amount: 33900 }] };
+    const { client, requests } = fakeClient([{ parsed: raw }, { parsed: reread }]);
+    const logged: LlmCallRecord[] = [];
+    const out = await extractPage(input, { client, logCall: async (c) => void logged.push(c) });
+    expect(requests.map((r) => r.effort)).toEqual(["low", "medium"]);
+    expect(logged.map((c) => c.step)).toEqual(["page.extract", "page.extract.escalate"]);
+    expect(out.line_items).toHaveLength(3);
+  });
+
+  test("a failed re-read falls back to the first read", async () => {
+    const { client } = fakeClient([{ parsed: raw }, { stopReason: "max_tokens" }]);
+    const { extraction, calls, escalation } = await extractPageWithModel(input, { client });
+    expect(escalation).toEqual(["line_sum_mismatch"]);
+    expect(calls.map((c) => [c.step, c.ok])).toEqual([
+      ["page.extract", true],
+      ["page.extract.escalate", false],
+    ]);
+    expect(extraction.printed_total).toBe(84900);
+  });
+
+  test("a refusal on the re-read is not swallowed", async () => {
+    const { client } = fakeClient([{ parsed: raw }, { stopReason: "refusal" }]);
+    const err = await extractPageWithModel(input, { client }).catch((e) => e);
+    expect(err).toMatchObject({ reason: "refusal", retryable: false });
+    expect(err.calls).toHaveLength(2);
+  });
+
+  test("no re-read when the first read is already at the escalation effort, or escalation is off", async () => {
+    for (const deps of [{ effort: "medium" as const }, { effort: "low" as const, escalationEffort: null }]) {
+      const { client, requests } = fakeClient([{ parsed: raw }]);
+      const { escalation } = await extractPageWithModel(input, { client, ...deps });
+      expect([requests.length, escalation]).toEqual([1, []]);
+    }
   });
 
   test("API errors are wrapped, logged and retryable", async () => {
@@ -115,9 +159,30 @@ describe("extractPage", () => {
   });
 
   test("a failing logger does not fail the extraction", async () => {
-    const { client } = fakeClient([{ parsed: raw }]);
+    const { client } = fakeClient([{ parsed: cleanBill }]);
     const out = await extractPage(input, { client, logCall: async () => { throw new Error("db down"); } });
     expect(out.doc_type).toBe("bill");
+  });
+});
+
+describe("escalationReasons", () => {
+  const page = (over: Partial<PageExtraction>) => normalizeExtraction({ ...cleanBill, ...over });
+  test("a clean bill passes", () => expect(escalationReasons(page({}))).toEqual([]));
+  test("sum mismatch beyond one rupee", () => {
+    expect(escalationReasons(page({ printed_total: 51000.9 }))).toEqual([]);
+    expect(escalationReasons(page({ printed_total: 51002 }))).toEqual(["line_sum_mismatch"]);
+  });
+  test("low confidence", () => expect(escalationReasons(page({ confidence: 0.6 }))).toEqual(["low_confidence"]));
+  test("bill without lines or total", () => {
+    expect(escalationReasons(page({ line_items: [] }))).toEqual(["no_line_items"]);
+    expect(escalationReasons(page({ printed_total: null }))).toEqual(["missing:printed_total"]);
+  });
+  test("discharge summary missing its dates", () => {
+    const discharge = page({ doc_type: "discharge", line_items: [], printed_total: null, diagnosis: "Pneumonia", discharge_date: null });
+    expect(escalationReasons(discharge)).toEqual(["missing:discharge_date"]);
+  });
+  test("other page types have no required fields", () => {
+    expect(escalationReasons(page({ doc_type: "prescription", patient_name: null, line_items: [], printed_total: null }))).toEqual([]);
   });
 });
 
@@ -149,6 +214,37 @@ describe("prepareImage", () => {
     const out = await prepareImage(big);
     expect([out.width, out.height]).toEqual([1500, 2000]);
     expect((await sharp(out.bytes).metadata()).orientation ?? 1).toBe(1);
+  });
+
+  test("passes an upright, in-limit JPEG through byte for byte", async () => {
+    const jpeg = await sharp({ create: { width: 1200, height: 1600, channels: 3, background: "#e0e0e0" } }).jpeg({ quality: 90 }).toBuffer();
+    const out = await prepareImage(jpeg);
+    expect(out.passthrough).toBe(true);
+    expect(Buffer.compare(out.bytes, jpeg)).toBe(0);
+  });
+
+  test.skipIf(!packPhoto)("pack photos still prepare under the stricter decoder", async () => {
+    const dir = join(packPhoto!, "..", "..");
+    const { readdirSync } = await import("node:fs");
+    const photos = readdirSync(dir).flatMap((c) => readdirSync(join(dir, c)).filter((f) => f.endsWith(".jpg")).map((f) => join(dir, c, f)));
+    expect(photos.length).toBeGreaterThan(100);
+    for (const photo of photos.filter((_, i) => i % 7 === 0)) {
+      const out = await prepareImage(readFileSync(photo));
+      expect(Math.max(out.width, out.height)).toBeLessThanOrEqual(MAX_LONG_EDGE);
+    }
+  }, 120_000);
+
+  test("refuses an image that declares more pixels than the limit", async () => {
+    const huge = await sharp({ create: { width: 8000, height: 6000, channels: 3, background: "#ffffff" } }).png({ compressionLevel: 9 }).toBuffer();
+    const err = await prepareImage(huge).catch((e) => e);
+    expect(err.name).toBe("ImageRejectedError");
+    const wrapped = await extractPageWithModel({ ...input, mimeType: "image/png", bytes: huge }, { client: fakeClient([]).client }).catch((e) => e);
+    expect(wrapped).toMatchObject({ reason: "unreadable_input", retryable: false });
+  });
+
+  test("refuses bytes that are not an image", async () => {
+    const err = await prepareImage(new Uint8Array([0xff, 0xd8, 0x00, 0x01, 0x02])).catch((e) => e);
+    expect(err.name).toBe("ImageRejectedError");
   });
 
   test("converts PNG to JPEG without enlarging small images", async () => {
