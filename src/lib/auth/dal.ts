@@ -94,6 +94,9 @@ export async function requireCapability(capability: Capability, next?: string): 
 export function sameOrigin(request: Request): boolean {
   const origin = request.headers.get("origin");
   if (!origin) return true;
+  // With Referrer-Policy: no-referrer (next.config.ts), browsers send "Origin: null" even on same-origin POSTs.
+  // Sandboxed frames send "null" too, so trust it only when the browser-set Sec-Fetch-Site says same-origin.
+  if (origin === "null") return request.headers.get("sec-fetch-site") === "same-origin";
   const host = request.headers.get("x-forwarded-host") ?? request.headers.get("host");
   try {
     return new URL(origin).host === host;
