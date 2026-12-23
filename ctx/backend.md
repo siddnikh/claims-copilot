@@ -21,6 +21,9 @@ Money is integer paise. Claim (externalId = the client's claim id), Document (ra
 ## Eval hook
 `POST /api/eval/claims` and `GET /api/eval/claims/:claim_id`, enabled only when `EVAL_HOOK_ENABLED=true`. The response shape is fixed by the graders: see `src/lib/evals/hook.ts`. Never change its field names.
 
+## Evals
+`make eval-fake` (offline, CI), `make eval ARGS=--yes` (live Claude extraction) and `bun scripts/eval.ts --url <base> --yes` (through the hook). Code in `src/lib/evals/`, cases in `data/gold/` plus `evals/cases/*.json`, results in `evals/results/`. See `evals/README.md`.
+
 ## Core system (SOAP)
 `CORE_SOAP_URL` (POST SOAP 1.1 to `/core`, header SOAPAction `"http://starrhealth.example/core/v1/<Op>"`). Operations: Login, GetPolicy, SubmitClaimDecision (RequestId makes it idempotent), GetClaimStatus. Faults: SESSION_EXPIRED, POLICY_NOT_FOUND, INVALID_REQUEST, SYSTEM_BUSY. Sessions last 5 minutes or 25 calls, and also expire early at random. Responses take 2 to 6 s.
 

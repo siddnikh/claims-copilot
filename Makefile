@@ -1,6 +1,6 @@
 # Starr Claims Copilot: the single entry point. Run `make help`.
 .DEFAULT_GOAL := help
-.PHONY: help setup dev db db-reset studio data test lint check build deploy clean
+.PHONY: help setup dev db db-reset studio data test eval eval-fake lint check build deploy clean
 
 help: ## Show this help
 	@echo "Usage: make <target>"
@@ -36,6 +36,12 @@ data: ## Download the claims pack (60 claims) into data/pack (gitignored)
 
 test: ## Run unit tests
 	bun test src
+
+eval-fake: ## Offline eval of gold set + evals/cases (free); writes evals/results, fails on any decision/payable/flag miss
+	bun scripts/eval.ts --fake --gate
+
+eval: ## Live eval with Claude extraction (needs data/pack, ANTHROPIC_API_KEY); prints cost, spend with ARGS=--yes
+	bun scripts/eval.ts --live $(ARGS)
 
 lint: ## Lint and typecheck
 	bun run lint

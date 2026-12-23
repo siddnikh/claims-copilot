@@ -1,6 +1,6 @@
 # Architecture
 
-This document describes the claims copilot as six components plus an audit log and evals. Where a component is already in the repository, the file is named. Where it is designed against the contracts in `src/lib/types.ts` but still being built, the section says so. The officer workbench and the evals runner are planned.
+This document describes the claims copilot as six components plus an audit log and evals. Where a component is already in the repository, the file is named. Where it is designed against the contracts in `src/lib/types.ts` but still being built, the section says so. The officer workbench is planned.
 
 ## Status at a glance
 
@@ -13,7 +13,7 @@ This document describes the claims copilot as six components plus an audit log a
 | Officer workbench | `src/app/claims/*`, `src/app/metrics/` | Planned |
 | SOAP core adapter | `src/lib/core` (`getPolicy`, `submitDecision`, `getClaimStatus`) | Contract fixed, being built; `core.push` and `core.reconcile` job handlers not registered yet |
 | Audit log | `src/lib/audit.ts`, `AuditEvent` table | Built |
-| Evals | `src/lib/evals/hook.ts` (grader hook, built); eval runner over the gold set (planned) | Partly built |
+| Evals | `src/lib/evals/hook.ts` (grader hook); `scripts/eval.ts` and `src/lib/evals/*` (runner over the gold set and `evals/cases`, see `evals/README.md`) | Built |
 
 ## Flow
 
@@ -222,7 +222,7 @@ The reasons: the same input must give the same number every time (replay), the n
 3. **Source page.** Every field and line opens the page it was read from.
 4. **Deterministic replay.** Given the stored page extractions and member record, `adjudicate` gives the same result. Any past number can be re-derived.
 5. **Versioned ruleset.** The adjudication records which engine and ruleset produced it.
-6. **Eval scores on the gold set.** The engine is checked against the 20 gold claims (decision, payable, flags, fields). The ground-truth analysis reproduces all 20 gold payables by hand; the automated eval runner that scores the code is planned, and its scores will be published with each ruleset version.
+6. **Eval scores on the gold set.** The engine is checked against the 20 gold claims (decision, payable, flags, fields). The ground-truth analysis reproduces all 20 gold payables by hand, and `make eval-fake` scores the code on every change; each result file records the ruleset version and gold set it ran against (`evals/README.md`).
 
 ## Known gaps
 

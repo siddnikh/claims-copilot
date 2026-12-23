@@ -1,0 +1,17 @@
+[
+  {
+    "claim_id": "EX-DUP-001",
+    "note": "Example case: CLM002's documents resubmitted under a new claim id, as planted fraud would be. The bill SUN/2026/52229 was already claimed by CLM002, so the claim must be queried (clause 7.4) with duplicate_bill; the computed payable is still reported, as gold does for CLM008. Runs after the gold set, so CLM002 is already on file.",
+    "annotation": "data/gold/annotations/CLM002.json",
+    "decision": "query",
+    "payable_amount": 29900,
+    "reason": "Bill already submitted on another claim (clause 7.4)",
+    "policy_clauses": ["7.4"],
+    "fraud_flags": ["duplicate_bill"],
+    "patient_name": "Dinesh Naidu",
+    "admission_date": "2026-10-02",
+    "discharge_date": "2026-10-04",
+    "diagnosis": "Pneumonia",
+    "total_billed": 32900
+  }
+]
