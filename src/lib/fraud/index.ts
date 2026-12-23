@@ -1,4 +1,4 @@
-import type { ClaimFacts, FraudSignalResult } from "@/lib/types";
+import { FRAUD_FLAGS, type ClaimFacts, type FraudFlag, type FraudSignalResult } from "@/lib/types";
 import { billedPaise, hospitalsMatch } from "@/lib/claim-utils";
 import { billNumbersOf, checkCrossClaimDuplicates, runClaimChecks, type PriorBill } from "./checks";
 
@@ -12,6 +12,18 @@ export type FraudDeps = {
 export async function detectFraud(facts: ClaimFacts, deps: FraudDeps = {}): Promise<FraudSignalResult[]> {
   const priors = await (deps.findPriorBills ?? findPriorBillsInDb)(facts);
   return [...runClaimChecks(facts, { now: deps.now }), ...checkCrossClaimDuplicates(facts, priors)];
+}
+
+// Low-severity signals (a bill page repeated inside one claim) are shown to officers but not reported as fraud flags.
+export function reportedFraudFlags(fraud: FraudSignalResult[]): FraudFlag[] {
+  return [
+    ...new Set(
+      fraud
+        .filter((f) => f.severity !== "low")
+        .map((f) => f.type)
+        .filter((t): t is FraudFlag => (FRAUD_FLAGS as readonly string[]).includes(t)),
+    ),
+  ];
 }
 
 const FIELD_NAMES = ["billNumber", "hospital", "admissionDate", "dischargeDate"] as const;
