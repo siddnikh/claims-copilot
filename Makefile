@@ -1,6 +1,6 @@
 # Starr Claims Copilot: the single entry point. Run `make help`.
 .DEFAULT_GOAL := help
-.PHONY: help setup dev db db-reset studio data test eval eval-fake lint check build deploy clean onprem-up onprem-down onprem-logs
+.PHONY: help setup dev db db-reset studio admin data test eval eval-fake lint check build deploy clean onprem-up onprem-down onprem-logs
 
 help: ## Show this help
 	@echo "Usage: make <target>"
@@ -28,6 +28,9 @@ db-reset: ## Drop and recreate the LOCAL database (asks for confirmation)
 
 studio: ## Browse the local database in Prisma Studio
 	bunx prisma studio
+
+admin: ## Create an admin and print an invite link (asks which database first): make admin EMAIL=you@x NAME="Full Name"
+	bun scripts/create-admin.ts --email "$(EMAIL)" --name "$(NAME)"
 
 data: ## Download the claims pack (60 claims) into data/pack (gitignored)
 	mkdir -p data/pack
