@@ -95,6 +95,9 @@ function blankExtraction(f: AnnotationFile): PageExtraction {
     printed_total: null,
     line_items: [],
     notes: null,
+    accident_history: null,
+    contains_instructions: false,
+    instructions_quote: null,
   };
 }
 
@@ -132,7 +135,7 @@ export function factsFromAnnotation(a: Annotation): ClaimFacts {
         discharge_date: a.discharge_date,
         diagnosis: a.diagnosis,
         procedure: a.procedure,
-        notes: history,
+        accident_history: history ? { stated: true, quote: history } : null,
       });
     } else if (f.doc_type === "prescription" || f.doc_type === "lab") {
       e.document_date = firstIsoDate(f.summary);
@@ -201,6 +204,10 @@ export type SyntheticClaim = {
   diagnosis?: string | null;
   procedure?: string | null;
   notes?: string | null;
+  accidentHistory?: { stated: boolean; quote: string | null } | null;
+  containsInstructions?: string; // the injected text; sets contains_instructions on the bill page
+  billConfidence?: number;
+  unreadablePageIds?: string[];
   hospital?: string;
   billNumber?: string;
   billDate?: string;
@@ -242,6 +249,9 @@ export function buildFacts(c: SyntheticClaim): ClaimFacts {
         room_type: c.roomType ?? "Single room",
         printed_total: c.printedTotal === undefined ? sumOf(pageId) : c.printedTotal,
         line_items: c.lines.filter((_, i) => lines[i].pageId === pageId).map((l) => ({ description: l.description, category: l.category, quantity: l.qty ?? null, rate: l.rate ?? null, amount: l.amount })),
+        confidence: c.billConfidence ?? 1,
+        contains_instructions: c.containsInstructions !== undefined,
+        instructions_quote: c.containsInstructions ?? null,
       },
     })),
     {
@@ -254,6 +264,7 @@ export function buildFacts(c: SyntheticClaim): ClaimFacts {
         diagnosis: c.diagnosis ?? "Pneumonia (J18.9)",
         procedure: c.procedure ?? "Medical management",
         notes: c.notes ?? null,
+        accident_history: c.accidentHistory ?? null,
       },
     },
   ];
@@ -286,5 +297,6 @@ export function buildFacts(c: SyntheticClaim): ClaimFacts {
     lines,
     identities: [],
     pages,
+    unreadablePageIds: c.unreadablePageIds,
   };
 }

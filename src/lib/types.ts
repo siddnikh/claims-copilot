@@ -56,6 +56,13 @@ export const PageExtractionSchema = z.object({
     }),
   ),
   notes: z.string().nullable(),
+  // Defaults keep extractions stored before these fields existed parseable.
+  accident_history: z
+    .object({ stated: z.boolean(), quote: z.string().nullable() })
+    .nullable()
+    .default(null),
+  contains_instructions: z.boolean().default(false),
+  instructions_quote: z.string().nullable().default(null),
 });
 export type PageExtraction = z.infer<typeof PageExtractionSchema>;
 
@@ -105,6 +112,8 @@ export type ClaimFacts = {
   // Every patient identity seen, per page, for cross-document checks.
   identities: { pageId: string; docType: DocType; name: string | null; age: number | null; gender: string | null }[];
   pages: { pageId: string; docType: DocType; extraction: PageExtraction }[];
+  // Pages of the claim with no usable extraction (failed, empty or schema-invalid).
+  unreadablePageIds?: string[];
 };
 
 export type FraudSignalResult = {
