@@ -61,7 +61,7 @@ async function readPages(c: EvalCase, packRoot: string): Promise<PageInput[]> {
     const isUrl = /^https?:\/\//.test(file);
     const name = isUrl ? decodeURIComponent(new URL(file).pathname.split("/").pop() ?? file) : file.split("/").pop()!;
     const fetched = isUrl ? await download(file) : { bytes: new Uint8Array(readFileSync(join(packRoot, "claims", file))), contentType: null };
-    const mimeType = sniffMime(fetched.bytes, name, fetched.contentType);
+    const mimeType = sniffMime(fetched.bytes, name);
     const count = mimeType === "application/pdf" ? await pdfPageCount(fetched.bytes) : 1;
     for (let i = 0; i < count; i++) {
       pages.push({ key: pageKey(name, i + 1), mimeType, bytes: mimeType === "application/pdf" ? await pdfSinglePage(fetched.bytes, i) : fetched.bytes });

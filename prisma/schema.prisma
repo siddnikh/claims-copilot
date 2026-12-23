@@ -97,6 +97,8 @@ model Page {
   documentId     String
   document       Document  @relation(fields: [documentId], references: [id], onDelete: Cascade)
   pageIndex      Int
+  // One page split out of a multi-page PDF at ingest, so a page job never reloads the whole document.
+  bytes          Bytes?
   docType        String?
   confidence     Float?
   handwritten    Boolean?
