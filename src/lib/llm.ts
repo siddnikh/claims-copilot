@@ -50,21 +50,66 @@ export function costUsd(model: string, usage: TokenUsage): number {
   );
 }
 
-class AnthropicLlmClient implements LlmClient {
+// The SDK timeout bounds each attempt only until response headers arrive; on a stream the body can run on, so a
+// total deadline per call (SDK retries included) is enforced with an abort signal. Two calls per page (a low read and
+// a medium re-read) must fit a 300 s serverless function.
+export const LLM_TIMEOUT_MS = Number(process.env.LLM_TIMEOUT_MS) || 60_000;
+export const LLM_DEADLINE_MS = Number(process.env.LLM_DEADLINE_MS) || 140_000;
+export const LLM_MAX_RETRIES = process.env.LLM_MAX_RETRIES === undefined ? 1 : Number(process.env.LLM_MAX_RETRIES);
+
+export type InferenceResidency = {
+  // "gateway": requests go to ANTHROPIC_BASE_URL (for example an India-hosted gateway); "direct": to api.anthropic.com.
+  mode: "direct" | "gateway";
+  host: string;
+  offshoreAllowed: boolean;
+};
+
+export function inferenceResidency(env: Record<string, string | undefined> = process.env): InferenceResidency {
+  const baseUrl = env.ANTHROPIC_BASE_URL?.trim();
+  return {
+    mode: baseUrl ? "gateway" : "direct",
+    host: baseUrl ? safeHost(baseUrl) : "api.anthropic.com",
+    offshoreAllowed: !/^(0|false|no)$/i.test(env.ALLOW_OFFSHORE_INFERENCE?.trim() ?? ""),
+  };
+}
+
+const safeHost = (url: string) => {
+  try {
+    return new URL(url).host;
+  } catch {
+    return "invalid-url";
+  }
+};
+
+export class OffshoreInferenceBlockedError extends Error {
+  constructor() {
+    super("ALLOW_OFFSHORE_INFERENCE=false and ANTHROPIC_BASE_URL is unset: refusing to send documents to api.anthropic.com");
+    this.name = "OffshoreInferenceBlockedError";
+  }
+}
+
+export class AnthropicLlmClient implements LlmClient {
   constructor(private readonly client: Anthropic) {}
 
   async parseStructured<T>(req: StructuredRequest<T>): Promise<StructuredResponse<T>> {
-    const response = await this.client.messages.parse({
-      model: req.model,
-      max_tokens: req.maxTokens,
-      system: [{ type: "text", text: req.system, cache_control: { type: "ephemeral" } }],
-      messages: [{ role: "user", content: req.content }],
-      output_config: { format: zodOutputFormat(req.schema), effort: req.effort },
-    });
+    // Streaming lifts the SDK's 10-minute non-streaming guard, which rejects large max_tokens before sending.
+    // The format is sent without its parse hook: the SDK would throw on truncated or off-schema JSON, and the
+    // caller needs the stop reason and raw text to tell max_tokens from invalid output.
+    const { type, schema } = zodOutputFormat(req.schema);
+    const response = await this.client.messages
+      .stream({
+        model: req.model,
+        max_tokens: req.maxTokens,
+        system: [{ type: "text", text: req.system, cache_control: { type: "ephemeral" } }],
+        messages: [{ role: "user", content: req.content }],
+        output_config: { format: { type, schema }, effort: req.effort },
+      }, { signal: AbortSignal.timeout(LLM_DEADLINE_MS) })
+      .finalMessage();
     const text = response.content.find((b) => b.type === "text");
+    const rawText = text && text.type === "text" ? text.text : null;
     return {
-      parsed: (response.parsed_output ?? null) as T | null,
-      rawText: text && text.type === "text" ? text.text : null,
+      parsed: response.stop_reason === "max_tokens" ? null : parseJson(req.schema, rawText),
+      rawText,
       stopReason: response.stop_reason,
       usage: {
         inputTokens: response.usage.input_tokens,
@@ -76,12 +121,33 @@ class AnthropicLlmClient implements LlmClient {
   }
 }
 
+function parseJson<T>(schema: z.ZodType<T>, rawText: string | null): T | null {
+  if (rawText === null) return null;
+  try {
+    const result = schema.safeParse(JSON.parse(rawText));
+    return result.success ? result.data : null;
+  } catch {
+    return null;
+  }
+}
+
 let override: LlmClient | null = null;
 let shared: LlmClient | null = null;
 
 export function getLlmClient(): LlmClient {
   if (override) return override;
-  shared ??= new AnthropicLlmClient(new Anthropic());
+  const residency = inferenceResidency();
+  if (residency.mode === "direct" && !residency.offshoreAllowed) throw new OffshoreInferenceBlockedError();
+  if (!shared) {
+    console.info(`[llm] inference residency: ${residency.mode} via ${residency.host}`);
+    shared = new AnthropicLlmClient(
+      new Anthropic({
+        baseURL: process.env.ANTHROPIC_BASE_URL?.trim() || undefined,
+        maxRetries: LLM_MAX_RETRIES,
+        timeout: LLM_TIMEOUT_MS,
+      }),
+    );
+  }
   return shared;
 }
 
