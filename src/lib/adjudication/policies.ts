@@ -3,7 +3,7 @@ import type { LineCategory } from "@/lib/types";
 // Rulesets are data. The engine (engine.ts) only knows the rule SHAPES below; plan parameters, clause
 // text, conditions, claim types, sub-limits, waiting periods and co-pay rules all live here.
 // Bump RULESET_VERSION on any change so stored adjudications record which rules produced them.
-export const RULESET_VERSION = "2026-12-22.1";
+export const RULESET_VERSION = "2026-12-23.1";
 
 export type Clause = { id: string; title: string; text: string };
 
@@ -22,13 +22,15 @@ export type Predicate =
   | { always: true }
   | { field: PredicateField; op: "eq" | "neq" | "gt" | "gte" | "lt" | "lte"; value: string | number | boolean }
   | { field: PredicateField; op: "in"; value: (string | number | boolean)[] }
-  | { condition: string } // id from Ruleset.conditions, matched against diagnosis/procedure/notes
+  | { condition: string } // id from Ruleset.conditions, matched against diagnosis and procedure
   | { all: Predicate[] }
   | { any: Predicate[] }
   | { not: Predicate };
 
-// A medical condition or circumstance recognised by deterministic keyword matching.
-export type ConditionDef = { id: string; label: string; patterns: string[] };
+// A medical condition or circumstance recognised by deterministic keyword matching. A negated mention
+// ("no history of injury") does not count. statedHistory also matches the discharge summary's printed
+// accident history (PageExtraction.accident_history), never free-text notes.
+export type ConditionDef = { id: string; label: string; patterns: string[]; statedHistory?: boolean };
 
 export type RoomLimit = { kind: "percent_of_sum_insured"; percent: number } | { kind: "fixed"; amountPaise: number };
 
@@ -51,7 +53,9 @@ export type WaitingPeriodRule = {
   // Covered from start + period; the anniversary day itself is covered (gold CLM016).
   period: { days: number } | { months: number };
   appliesWhen: Predicate;
+  // When the exemption is what lets an otherwise barred claim be paid, the claim goes to query.
   exemptWhen?: Predicate;
+  exemptLabel?: string;
 };
 
 export type SubLimitRule = {
@@ -181,6 +185,7 @@ const CONDITIONS: ConditionDef[] = [
     id: "accident",
     label: "Accident",
     // ICD-10 chapter XIX (S00-T88) is injury; discharge summaries record accidents as "History: road traffic accident ... (MLC No.)".
+    statedHistory: true,
     patterns: ["accident", "\\brta\\b", "road traffic", "\\bmlc\\b", "medico ?legal", "trauma", "injur", "\\bassault", "fall from", "dog bite", "snake bite", "\\bburns?\\b", "\\b[st]\\d{2}(\\.\\d+)?\\b"],
   },
   { id: "cosmetic_treatment", label: "Cosmetic treatment", patterns: ["cosmetic (surgery|treatment|procedure)", "aesthetic", "rhinoplasty", "liposuction", "abdominoplasty", "botox", "hair transplant", "breast augmentation"] },
@@ -262,6 +267,7 @@ function makeRuleset(p: PlanParams): Ruleset {
         period: { days: 30 },
         appliesWhen: { always: true },
         exemptWhen: { condition: "accident" },
+        exemptLabel: "Accident exemption",
       },
       {
         id: "specific_24_months",

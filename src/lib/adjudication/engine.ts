@@ -17,7 +17,10 @@ import {
 import type { ClaimTypeDef, Predicate, RoomLimit, Ruleset } from "./policies";
 import { verifyInterpretation, type ClauseInterpretation } from "./clause-reasoning";
 
-export const ENGINE_VERSION = "1.0.0";
+export const ENGINE_VERSION = "1.1.0";
+
+// Page and clause-reasoning confidence below this sends the claim to query instead of trusting the model.
+export const MIN_MODEL_CONFIDENCE = 0.7;
 
 export type DecidedBy = "keyword_rule" | "extraction_category" | "clause_reasoning" | "billing_rule";
 
@@ -101,14 +104,70 @@ export function evaluatePredicate(p: Predicate, ctx: Ctx): boolean {
 
 // ---------- Context ----------
 
+// Only structured clinical fields: model notes are free text a page can steer, so they never decide money.
 function conditionText(facts: ClaimFacts): string {
   const parts = [facts.diagnosis.value, facts.procedure.value];
-  for (const p of facts.pages) {
-    parts.push(p.extraction.diagnosis, p.extraction.procedure);
-    // Accident history is printed on the discharge summary; other pages' notes are model commentary.
-    if (p.docType === "discharge") parts.push(p.extraction.notes);
-  }
+  for (const p of facts.pages) parts.push(p.extraction.diagnosis, p.extraction.procedure);
   return parts.filter(Boolean).join(" \n ");
+}
+
+function statedHistoryText(facts: ClaimFacts): string {
+  return facts.pages
+    .filter((p) => p.docType === "discharge" && p.extraction.accident_history?.stated && p.extraction.accident_history.quote)
+    .map((p) => p.extraction.accident_history!.quote)
+    .join(" \n ");
+}
+
+const NEGATION_BEFORE = /\b(no|nil|not|non|denies|denied|without|negative for|absence of|free of)\b/i;
+const NEGATION_AFTER = /^\W*(?:\w+\W+){0,2}?(ruled out|excluded|absent|not (seen|present|noted|found))\b/i;
+const CLAUSE_BREAK = /[.;:\n]|\bbut\b/i;
+
+// A keyword match counts unless the same clause negates it ("No history of trauma or injury", "fracture ruled out").
+export function matchesAffirmed(text: string, patterns: readonly string[]): boolean {
+  for (const p of patterns) {
+    for (const m of text.matchAll(new RegExp(p, "gi"))) {
+      const before = text.slice(0, m.index).split(CLAUSE_BREAK).at(-1) ?? "";
+      const after = text.slice(m.index + m[0].length).split(CLAUSE_BREAK)[0];
+      const window = before.trim().split(/\s+/).slice(-6).join(" ");
+      if (!NEGATION_BEFORE.test(window) && !NEGATION_AFTER.test(after)) return true;
+    }
+  }
+  return false;
+}
+
+const plural = (n: number, one: string, many: string) => (n === 1 ? one : many);
+
+// Signals about the extraction itself. Each is high severity, so the claim goes to query with the payable as a suggestion.
+export function extractionTrustSignals(facts: ClaimFacts): FraudSignalResult[] {
+  const signals: FraudSignalResult[] = [];
+  const unreadable = facts.unreadablePageIds ?? [];
+  if (unreadable.length) {
+    signals.push({
+      type: "page_unreadable",
+      severity: "high",
+      message: `${unreadable.length} ${plural(unreadable.length, "page", "pages")} could not be read; officer to review before deciding`,
+      evidence: { pageIds: unreadable },
+    });
+  }
+  const injected = facts.pages.filter((p) => p.extraction.contains_instructions);
+  if (injected.length) {
+    signals.push({
+      type: "prompt_injection",
+      severity: "high",
+      message: `${injected.length} ${plural(injected.length, "page contains", "pages contain")} text addressed to an automated reader; officer to review`,
+      evidence: { pages: injected.map((p) => ({ pageId: p.pageId, quote: p.extraction.instructions_quote })) },
+    });
+  }
+  const unsure = facts.pages.filter((p) => p.docType === "bill" && p.extraction.confidence < MIN_MODEL_CONFIDENCE);
+  if (unsure.length) {
+    signals.push({
+      type: "low_confidence",
+      severity: "high",
+      message: `${unsure.length} bill ${plural(unsure.length, "page was", "pages were")} read with confidence below ${MIN_MODEL_CONFIDENCE}; officer to confirm the amounts`,
+      evidence: { pages: unsure.map((p) => ({ pageId: p.pageId, confidence: p.extraction.confidence })) },
+    });
+  }
+  return signals;
 }
 
 function resolveClaimType(ruleset: Ruleset, claimType: string): ClaimTypeDef | null {
@@ -130,7 +189,10 @@ function buildContext(facts: ClaimFacts, ruleset: Ruleset, billed: number, force
   const admission = parseDate(facts.admissionDate.value);
   const discharge = parseDate(facts.dischargeDate.value);
   const text = conditionText(facts);
-  const conditions = new Set(ruleset.conditions.filter((c) => matchesAny(text, c.patterns)).map((c) => c.id));
+  const history = statedHistoryText(facts);
+  const conditions = new Set(
+    ruleset.conditions.filter((c) => matchesAffirmed(text, c.patterns) || (c.statedHistory && matchesAffirmed(history, c.patterns))).map((c) => c.id),
+  );
   return {
     ruleset,
     facts,
@@ -187,8 +249,10 @@ export function unadjudicable(facts: ClaimFacts, reason: string, ruleset: Rulese
 
 type Barred = { clause: string; label: string };
 
-export function adjudicateFacts(facts: ClaimFacts, fraud: FraudSignalResult[], ruleset: Ruleset, options: EngineOptions = {}): EngineResult {
+export function adjudicateFacts(facts: ClaimFacts, fraudSignals: FraudSignalResult[], ruleset: Ruleset, options: EngineOptions = {}): EngineResult {
   if (!facts.member) return unadjudicable(facts, "Member record not available from the core system", ruleset);
+  // Callers may already include these; duplicate messages collapse in the reasons below.
+  const fraud = [...fraudSignals, ...extractionTrustSignals(facts)];
 
   const queryReasons: string[] = [];
   const usedClauses = new Set<string>();
@@ -257,6 +321,8 @@ export function adjudicateFacts(facts: ClaimFacts, fraud: FraudSignalResult[], r
       const check = verifyInterpretation(interp, ruleset.clauses);
       if (!check.ok) {
         queryReasons.push(`Line ${line.position} "${line.description}": ${check.reason}`);
+      } else if (!(interp.confidence >= MIN_MODEL_CONFIDENCE)) {
+        queryReasons.push(`Line ${line.position} "${line.description}": clause reasoning confidence ${interp.confidence} is below ${MIN_MODEL_CONFIDENCE}; officer to confirm`);
       } else if (interp.verdict === "non_payable") {
         put({
           position: line.position,
@@ -269,9 +335,9 @@ export function adjudicateFacts(facts: ClaimFacts, fraud: FraudSignalResult[], r
           decidedBy: "clause_reasoning",
         });
         continue;
-      } else if (interp.verdict === "payable") {
-        remaining.push({ ...line, category: line.category === "non_payable" ? "other" : line.category });
-        continue;
+      } else if (interp.verdict === "payable" && line.category === "non_payable") {
+        // A model verdict may lower or hold the payable, never raise it: the line stays out until an officer confirms.
+        queryReasons.push(`Line ${line.position} "${line.description}": clause reasoning says payable under clause ${check.clause.id}; held as non-payable until an officer confirms`);
       }
     }
     if (line.category === "non_payable") {
@@ -396,13 +462,20 @@ export function adjudicateFacts(facts: ClaimFacts, fraud: FraudSignalResult[], r
       const start = parseDate(facts.member.firstPolicyStartDate);
       for (const wp of ruleset.waitingPeriods) {
         const applies = evaluatePredicate(wp.appliesWhen, ctx) || (forced.has(wp.clause) && options.diagnosisInterpretation?.verdict === "waiting_period");
-        if (!applies || (wp.exemptWhen && evaluatePredicate(wp.exemptWhen, ctx))) continue;
+        if (!applies) continue;
         if (!start) {
           queryReasons.push(`First policy start date not available; ${wp.label.toLowerCase()} (clause ${wp.clause}) cannot be checked`);
           continue;
         }
         const coveredFrom = "days" in wp.period ? addDays(start, wp.period.days) : addMonths(start, wp.period.months);
         if (compareDates(ctx.admission, coveredFrom) < 0) {
+          // The exemption evidence is model-read text, so an exemption that turns a reject into a payment needs an officer.
+          if (wp.exemptWhen && evaluatePredicate(wp.exemptWhen, ctx)) {
+            queryReasons.push(
+              `${wp.exemptLabel ?? "Exemption"} would waive the ${wp.label.toLowerCase()} (clause ${wp.clause}): admitted ${toIsoDate(ctx.admission)}, covered from ${toIsoDate(coveredFrom)}; officer to confirm from the discharge summary`,
+            );
+            continue;
+          }
           barred = { clause: wp.clause, label: `${wp.label}: admitted ${toIsoDate(ctx.admission)}, covered from ${toIsoDate(coveredFrom)}` };
           break;
         }
@@ -426,7 +499,7 @@ export function adjudicateFacts(facts: ClaimFacts, fraud: FraudSignalResult[], r
     if (running <= 0) break;
     const applies = evaluatePredicate(sl.when, ctx) || (forced.has(sl.clause) && options.diagnosisInterpretation?.verdict === "sub_limit");
     if (!applies) continue;
-    const units = sl.per === "eye" && matchesAny(ctx.conditionText, ruleset.bilateralPatterns) ? 2 : 1;
+    const units = sl.per === "eye" && matchesAffirmed(ctx.conditionText, ruleset.bilateralPatterns) ? 2 : 1;
     const cap = sl.capPaise * units;
     if (running > cap) {
       const capText = units > 1 ? `INR ${rupeesText(cap)} (${units} eyes × ${rupeesText(sl.capPaise)})` : `INR ${rupeesText(cap)}`;
