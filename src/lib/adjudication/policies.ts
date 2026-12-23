@@ -53,7 +53,8 @@ export type WaitingPeriodRule = {
   // Covered from start + period; the anniversary day itself is covered (gold CLM016).
   period: { days: number } | { months: number };
   appliesWhen: Predicate;
-  // When the exemption is what lets an otherwise barred claim be paid, the claim goes to query.
+  // Evaluated only on waiver-grade evidence (structured fields of pages not flagged for injected instructions).
+  // When it is what lets an otherwise barred claim be paid, the engine records an informational notice.
   exemptWhen?: Predicate;
   exemptLabel?: string;
 };

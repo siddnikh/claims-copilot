@@ -45,6 +45,8 @@ type Ctx = {
   stayDays: number | null;
   billedPaise: number;
   conditions: Set<string>;
+  // Conditions affirmed by sources that may waive a rule: no notes, nothing from instruction-flagged pages.
+  waiverEvidence: Map<string, ConditionSource>;
   conditionText: string;
   // Clauses a verified diagnosis interpretation says apply (waiting period, sub-limit, exclusion).
   forcedClauses: Set<string>;
@@ -104,18 +106,31 @@ export function evaluatePredicate(p: Predicate, ctx: Ctx): boolean {
 
 // ---------- Context ----------
 
-// Only structured clinical fields: model notes are free text a page can steer, so they never decide money.
-function conditionText(facts: ClaimFacts): string {
-  const parts = [facts.diagnosis.value, facts.procedure.value];
-  for (const p of facts.pages) parts.push(p.extraction.diagnosis, p.extraction.procedure);
-  return parts.filter(Boolean).join(" \n ");
+type ConditionSource = { pageId: string | null; field: "diagnosis" | "procedure" | "accident_history"; text: string };
+
+// Only structured fields: model notes are free text a page can steer, so they never decide money.
+function conditionSources(facts: ClaimFacts): ConditionSource[] {
+  const out: ConditionSource[] = [];
+  const add = (pageId: string | null, field: ConditionSource["field"], text: string | null | undefined) => {
+    if (text) out.push({ pageId, field, text });
+  };
+  add(facts.diagnosis.pageId, "diagnosis", facts.diagnosis.value);
+  add(facts.procedure.pageId, "procedure", facts.procedure.value);
+  for (const p of facts.pages) {
+    add(p.pageId, "diagnosis", p.extraction.diagnosis);
+    add(p.pageId, "procedure", p.extraction.procedure);
+    const history = p.extraction.accident_history;
+    if (p.docType === "discharge" && history?.stated) add(p.pageId, "accident_history", history.quote);
+  }
+  return out;
 }
 
-function statedHistoryText(facts: ClaimFacts): string {
-  return facts.pages
-    .filter((p) => p.docType === "discharge" && p.extraction.accident_history?.stated && p.extraction.accident_history.quote)
-    .map((p) => p.extraction.accident_history!.quote)
-    .join(" \n ");
+function predicateConditions(p: Predicate): string[] {
+  if ("condition" in p) return [p.condition];
+  if ("all" in p) return p.all.flatMap(predicateConditions);
+  if ("any" in p) return p.any.flatMap(predicateConditions);
+  if ("not" in p) return predicateConditions(p.not);
+  return [];
 }
 
 const NEGATION_BEFORE = /\b(no|nil|not|non|denies|denied|without|negative for|absence of|free of)\b/i;
@@ -188,11 +203,22 @@ export function ageAtAdmission(facts: ClaimFacts, admission: CalendarDate | null
 function buildContext(facts: ClaimFacts, ruleset: Ruleset, billed: number, forcedClauses: Set<string>): Ctx {
   const admission = parseDate(facts.admissionDate.value);
   const discharge = parseDate(facts.dischargeDate.value);
-  const text = conditionText(facts);
-  const history = statedHistoryText(facts);
-  const conditions = new Set(
-    ruleset.conditions.filter((c) => matchesAffirmed(text, c.patterns) || (c.statedHistory && matchesAffirmed(history, c.patterns))).map((c) => c.id),
-  );
+  const sources = conditionSources(facts);
+  const flagged = new Set(facts.pages.filter((p) => p.extraction.contains_instructions).map((p) => p.pageId));
+  const conditions = new Set<string>();
+  const waiverEvidence = new Map<string, ConditionSource>();
+  for (const c of ruleset.conditions) {
+    for (const src of sources) {
+      if (src.field === "accident_history" && !c.statedHistory) continue;
+      if (!matchesAffirmed(src.text, c.patterns)) continue;
+      conditions.add(c.id);
+      if (!(src.pageId && flagged.has(src.pageId))) {
+        waiverEvidence.set(c.id, src);
+        break;
+      }
+    }
+  }
+  const text = sources.filter((s) => s.field !== "accident_history").map((s) => s.text).join(" \n ");
   return {
     ruleset,
     facts,
@@ -202,6 +228,7 @@ function buildContext(facts: ClaimFacts, ruleset: Ruleset, billed: number, force
     stayDays: admission && discharge ? nightsBetween(admission, discharge) : null,
     billedPaise: billed,
     conditions,
+    waiverEvidence,
     conditionText: text,
     forcedClauses,
   };
@@ -235,6 +262,7 @@ function emptyResult(facts: ClaimFacts, ruleset: Ruleset | null, decision: Decis
     steps: [],
     citations: [],
     reasons,
+    notices: [],
     engineVersion: ENGINE_VERSION,
     rulesetVersion: ruleset?.version ?? "none",
   };
@@ -255,6 +283,7 @@ export function adjudicateFacts(facts: ClaimFacts, fraudSignals: FraudSignalResu
   const fraud = [...fraudSignals, ...extractionTrustSignals(facts)];
 
   const queryReasons: string[] = [];
+  const notices: FraudSignalResult[] = [];
   const usedClauses = new Set<string>();
 
   // Verified diagnosis interpretation can only add clauses that already exist in this ruleset.
@@ -469,11 +498,17 @@ export function adjudicateFacts(facts: ClaimFacts, fraudSignals: FraudSignalResu
         }
         const coveredFrom = "days" in wp.period ? addDays(start, wp.period.days) : addMonths(start, wp.period.months);
         if (compareDates(ctx.admission, coveredFrom) < 0) {
-          // The exemption evidence is model-read text, so an exemption that turns a reject into a payment needs an officer.
-          if (wp.exemptWhen && evaluatePredicate(wp.exemptWhen, ctx)) {
-            queryReasons.push(
-              `${wp.exemptLabel ?? "Exemption"} would waive the ${wp.label.toLowerCase()} (clause ${wp.clause}): admitted ${toIsoDate(ctx.admission)}, covered from ${toIsoDate(coveredFrom)}; officer to confirm from the discharge summary`,
-            );
+          const exempt = wp.exemptWhen && evaluatePredicate(wp.exemptWhen, { ...ctx, conditions: new Set(ctx.waiverEvidence.keys()) });
+          if (exempt) {
+            const condition = predicateConditions(wp.exemptWhen!).find((c) => ctx.waiverEvidence.has(c));
+            const evidence = condition ? ctx.waiverEvidence.get(condition)! : null;
+            notices.push({
+              type: "exemption_applied",
+              severity: "low",
+              message: `${wp.exemptLabel ?? "Exemption"} applied (clause ${wp.clause})`,
+              evidence: { condition, pageId: evidence?.pageId ?? null, field: evidence?.field ?? null, text: evidence?.text ?? null, admitted: toIsoDate(ctx.admission), coveredFrom: toIsoDate(coveredFrom) },
+            });
+            usedClauses.add(wp.clause);
             continue;
           }
           barred = { clause: wp.clause, label: `${wp.label}: admitted ${toIsoDate(ctx.admission)}, covered from ${toIsoDate(coveredFrom)}` };
@@ -550,6 +585,7 @@ export function adjudicateFacts(facts: ClaimFacts, fraudSignals: FraudSignalResu
     steps,
     citations,
     reasons: [...fraudReasons, ...queryReasons, ...reasons],
+    notices,
     engineVersion: ENGINE_VERSION,
     rulesetVersion: ruleset.version,
   };

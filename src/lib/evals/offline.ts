@@ -172,6 +172,7 @@ export async function runOffline(cases: EvalCase[], opts: OfflineOptions): Promi
     try {
       const annotation = c.annotation_path ? loadAnnotationFile(root, c.annotation_path) : null;
       const pages: ExtractedPage[] = [];
+      const unreadablePageIds: string[] = [];
 
       if (opts.mode === "fake") {
         if (!annotation) {
@@ -199,7 +200,10 @@ export async function runOffline(cases: EvalCase[], opts: OfflineOptions): Promi
           pageExtractionMs.push(o.ms);
           calls.push(...o.calls.map(toCallRecord));
           if (o.extraction) pages.push({ pageId: o.page.key, docType: o.extraction.doc_type, extraction: o.extraction });
-          else notes.push(`page ${o.page.key} failed: ${o.error}`);
+          else {
+            unreadablePageIds.push(o.page.key);
+            notes.push(`page ${o.page.key} failed: ${o.error}`);
+          }
         }
       }
 
@@ -209,6 +213,7 @@ export async function runOffline(cases: EvalCase[], opts: OfflineOptions): Promi
       const facts: ClaimFacts = {
         ...mergeExtractedPages({ id: c.claim_id, externalId: c.claim_id, claimType: c.claim_type, network: c.network }, pages),
         member,
+        unreadablePageIds,
       };
       const fraud = await detectFraud(facts, { findPriorBills: async () => priors });
       const result = await adjudicate(facts, fraud);

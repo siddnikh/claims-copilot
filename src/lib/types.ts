@@ -143,6 +143,8 @@ export type AdjudicationResult = {
   steps: { label: string; deltaPaise: number; runningPaise: number; clauses: string[] }[];
   citations: Citation[];
   reasons: string[];
+  // Informational signals from the engine (low severity): shown to the officer, never a fraud flag.
+  notices: FraudSignalResult[];
   engineVersion: string;
   rulesetVersion: string;
 };

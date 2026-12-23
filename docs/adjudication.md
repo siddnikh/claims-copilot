@@ -26,9 +26,9 @@ Tests: `bun test src/lib/adjudication src/lib/fraud`. The gold test asserts, for
 5. **Proportionate deduction (4.2).** Nursing, doctor, surgeon, anaesthetist and OT lines are paid at limit ÷ charged rate. Pharmacy, implants, consumables, diagnostics and other lines are not reduced (CLM003, 005, 008, 010, 015, 016, 019). When there are several room lines, the ratio is total room payable ÷ total room charged.
 6. **Rounding.** Each pro-rated line is rounded half-up to the rupee, and the lines are then summed. This uses exact BigInt arithmetic, never floats. CLM010 and CLM015 rule out rounding only the total, CLM008 rules out floor, and CLM005 and CLM019 rule out ceiling.
 7. **Exclusions (5.2) and waiting periods (3.1, 3.2).** When any applies, every line becomes 0 and the decision is `reject`.
-   - 3.1: the claim is covered from first policy start + 30 days. Accidents are exempt. An accident is detected from keywords (accident, RTA, MLC, injury, trauma and similar) or an ICD-10 S/T code.
+   - 3.1: the claim is covered from first policy start + 30 days. Accidents are exempt. An accident is detected from keywords (accident, RTA, MLC, injury, trauma and similar) or an ICD-10 S/T code. It can come from the diagnosis, the procedure, or the discharge summary's `accident_history` field. That field counts only when the extraction marks it `stated` and returns the printed sentence. When the exemption is what makes an early admission payable, the claim is decided by the normal rules. The engine adds a low-severity `exemption_applied` notice, "Accident exemption applied (clause 3.1)", which carries the evidence page and text. The notice is shown to the officer. It never routes the claim to `query` and is never a fraud flag. Text from a page flagged with `contains_instructions` never waives a waiting period.
    - 3.2: cataract, inguinal hernia, knee replacement, hysterectomy and kidney stones are covered from start + 24 months. The anniversary day itself is covered (CLM016: start 2024-10-16, admission 2026-10-16, paid). A start on 29 Feb clamps to 28 Feb.
-   - Condition matching is deterministic keyword matching over the diagnosis, the procedure and the discharge-summary notes (cataract, phaco, IOL, H25/H26; inguinal, hernioplasty; TKR, TKA; hysterectomy, TAH, LAVH; renal calculus, PCNL, URS, RIRS, ESWL, N20 and others). Umbilical, incisional, hiatus and femoral hernias are not 3.2.
+   - Condition matching is deterministic keyword matching over the structured diagnosis and procedure fields (cataract, phaco, IOL, H25/H26; inguinal, hernioplasty; TKR, TKA; hysterectomy, TAH, LAVH; renal calculus, PCNL, URS, RIRS, ESWL, N20 and others). Umbilical, incisional, hiatus and femoral hernias are not 3.2. Model `notes` are free text for the officer, and they never feed condition matching, exclusions or the bilateral cataract cap. A match is ignored when the same clause negates it. For example, "No history of trauma or injury", "fracture ruled out" and "denies any accident" do not count.
 8. **Sub-limits (4.3), after all line deductions.** The cataract cap is per eye: Smart 40,000, Family 35,000, Senior 30,000, and twice that when the text says bilateral or both eyes. Proven by CLM012, 013, 016, 018 and 020. CLM016 applies 4.2 first and then the cap.
 9. **Co-pay (6.1), last.** Smart takes 10% when the patient is aged 61 or more at admission. Senior takes 20% always (CLM009, 013, 014, 018). Family has none. The co-pay is rounded half-up to the rupee. CLM013 and CLM018 show it applies after the sub-limit: min(admissible, 30,000) × 0.8 = 24,000.
 
@@ -36,7 +36,7 @@ Tests: `bun test src/lib/adjudication src/lib/fraud`. The gold test asserts, for
 
 | Decision | Rule |
 |---|---|
-| `query` | Any high-severity fraud signal (7.4), a guard from step 2, a missing admission date, or a clause-reasoning answer whose citation fails verification. The payable is still computed (CLM008, CLM016). |
+| `query` | Any of: a high-severity fraud signal (7.4), including the extraction trust signals below; a guard from step 2; a missing admission date; a clause-reasoning answer whose citation fails verification, whose confidence is below 0.7, or that says "payable" for a line the rules hold as non-payable. The payable is still computed (CLM008, CLM016). |
 | `reject` | Payable is 0, for example from a waiting period or an exclusion. |
 | `approve` | Payable equals billed, or the only reduction is non-payables at or below `decision.approveMaxNonPayableRatio` of billed. |
 | `partial` | Anything else: 4.1/4.2, 4.3 or 6.1 reduced the amount, or the non-payables are above the threshold. |
@@ -65,11 +65,19 @@ Severity `high` means a 7.4 document problem, and the claim goes to `query`. Sev
 | Altered copy in a claim | `duplicate_bill`, high | Same bill number on two pages, with the same item at different amounts. |
 | Cross-claim duplicate | `duplicate_bill`, high | Another claim has the same hospital and bill number, or the same hospital, total and admission/discharge dates. |
 
+Extraction trust signals (`extractionTrustSignals` in `engine.ts`) are high severity. The engine always adds them, so each one routes the claim to `query`. Their types are not in the hook's `fraud_flags` list.
+
+| Check | Type, severity | Rule |
+|---|---|---|
+| Unreadable page | `page_unreadable`, high | A page of the claim failed extraction, has no extraction, or its stored extraction does not match the schema (`ClaimFacts.unreadablePageIds`, set by `processClaim` and the eval runner). |
+| Injected instructions | `prompt_injection`, high | A page has `contains_instructions` set: it holds text addressed to an automated reader. The quote goes into the evidence and never into `notes`. |
+| Low-confidence bill | `low_confidence`, high | A bill page has an extraction confidence below 0.7 (`MIN_MODEL_CONFIDENCE`). |
+
 The cross-claim lookup (`findPriorBillsInDb`) finds candidate claims through `ExtractedField` rows named `billNumber` (case-insensitive) and through `Claim.totalBilledPaise`. It then reads their `hospital`, `billNumber`, `admissionDate` and `dischargeDate` fields. The schema is unchanged. `detectFraud(facts, { findPriorBills, now })` accepts a stub for tests.
 
 ## Clause reasoning seam
 
-`index.ts` sends a line to `interpretClause` only when the rules cannot place it: category `other`, or `non_payable` with no keyword match. Today the seam returns `null`, and the engine works without it. When it is enabled, each answer must carry a clause id and a quotation. `verifyInterpretation` accepts the answer only if the clause exists in that plan's ruleset and the quotation is a verbatim substring of its text after whitespace normalisation. Otherwise the claim goes to `query` with the reason, and the line falls back to the deterministic rule. A verified diagnosis interpretation (`options.diagnosisInterpretation`) can switch on an existing exclusion, waiting period or sub-limit clause. It cannot invent amounts.
+`index.ts` sends a line to `interpretClause` only when the rules cannot place it: category `other`, or `non_payable` with no keyword match. Today the seam returns `null`, and the engine works without it. When it is enabled, each answer must carry a clause id and a quotation. `verifyInterpretation` accepts the answer only if the clause exists in that plan's ruleset and the quotation is a verbatim substring of its text after whitespace normalisation. Otherwise the claim goes to `query` with the reason, and the line falls back to the deterministic rule. A verdict can lower or hold a payable amount but never raise it. A verified `payable` verdict on an unlisted `non_payable` line keeps that line at 0 and sends the claim to `query` until an officer confirms. An answer with a confidence below 0.7 also goes to `query`. Line descriptions come from claimant documents. A real implementation must pass them to the model as delimited data in the user turn, never in the system prompt. A verified diagnosis interpretation (`options.diagnosisInterpretation`) can switch on an existing exclusion, waiting period or sub-limit clause. It cannot invent amounts.
 
 ## Adding a claim type or a co-pay rule (change request)
 

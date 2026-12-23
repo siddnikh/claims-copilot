@@ -58,7 +58,7 @@ export async function processClaim(claimId: string) {
       }),
     }),
     db.fraudSignal.createMany({
-      data: fraud.map((f) => ({ claimId, type: f.type, severity: f.severity, message: f.message, evidence: json(f.evidence) })),
+      data: [...fraud, ...result.notices].map((f) => ({ claimId, type: f.type, severity: f.severity, message: f.message, evidence: json(f.evidence) })),
     }),
     db.adjudication.create({
       data: {
