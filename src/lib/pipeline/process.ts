@@ -2,9 +2,10 @@ import { db } from "@/lib/db";
 import { audit } from "@/lib/audit";
 import { mergeFacts } from "@/lib/extraction";
 import { getPolicy } from "@/lib/core";
-import { detectFraud } from "@/lib/fraud";
+import { detectFraud, reportedFraudFlags } from "@/lib/fraud";
+import { hookFields } from "@/lib/evals/hook";
 import { adjudicate } from "@/lib/adjudication";
-import { FRAUD_FLAGS, type ClaimFacts, type FraudFlag } from "@/lib/types";
+import type { ClaimFacts } from "@/lib/types";
 import type { Prisma } from "@/generated/prisma/client";
 
 const json = (v: unknown) => v as Prisma.InputJsonValue;
@@ -19,15 +20,7 @@ export async function processClaim(claimId: string) {
   const facts: ClaimFacts = { ...mergeFacts(claim, pages), member };
   const fraud = await detectFraud(facts);
   const result = await adjudicate(facts, fraud);
-  // Low-severity signals (a bill page repeated inside one claim) are shown to officers but not reported as fraud flags.
-  const fraudFlags = [
-    ...new Set(
-      fraud
-        .filter((f) => f.severity !== "low")
-        .map((f) => f.type)
-        .filter((t): t is FraudFlag => (FRAUD_FLAGS as readonly string[]).includes(t)),
-    ),
-  ];
+  const fraudFlags = reportedFraudFlags(fraud);
 
   await db.$transaction([
     db.extractedField.deleteMany({ where: { claimId } }),
@@ -76,13 +69,7 @@ export async function processClaim(claimId: string) {
       where: { id: claimId },
       data: {
         member: json(member),
-        fields: json({
-          patient_name: facts.patientName.value,
-          admission_date: facts.admissionDate.value,
-          discharge_date: facts.dischargeDate.value,
-          diagnosis: facts.diagnosis.value,
-          total_billed: result.billedPaise / 100,
-        }),
+        fields: json(hookFields(facts, result)),
         totalBilledPaise: result.billedPaise,
         decision: result.decision,
         payablePaise: result.payablePaise,

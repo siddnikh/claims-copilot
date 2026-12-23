@@ -1,0 +1,7 @@
+{
+  "_note": "Expected grader fraud_flags for the gold set, which does not list them. Derived from gold_set_20.json reasons (clause 7.4 queries) and annotations/*.json fraud_signals. CLM007 and CLM019 repeat a bill page inside one claim; gold dedupes those and does not treat them as fraud, so they expect no flag. Claims not listed expect [].",
+  "flags": {
+    "CLM008": ["total_mismatch"],
+    "CLM016": ["impossible_dates"]
+  }
+}

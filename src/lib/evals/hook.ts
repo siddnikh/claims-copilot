@@ -1,4 +1,5 @@
 import type { Claim } from "@/generated/prisma/client";
+import type { AdjudicationResult, ClaimFacts } from "@/lib/types";
 
 export const evalHookEnabled = () => process.env.EVAL_HOOK_ENABLED === "true";
 
@@ -20,5 +21,16 @@ export function evalStatus(claim: Claim) {
       },
       fraud_flags: claim.fraudFlags,
     },
+  };
+}
+
+// The claim-level fields stored on Claim.fields and returned by the hook.
+export function hookFields(facts: Pick<ClaimFacts, "patientName" | "admissionDate" | "dischargeDate" | "diagnosis">, result: Pick<AdjudicationResult, "billedPaise">) {
+  return {
+    patient_name: facts.patientName.value,
+    admission_date: facts.admissionDate.value,
+    discharge_date: facts.dischargeDate.value,
+    diagnosis: facts.diagnosis.value,
+    total_billed: result.billedPaise / 100,
   };
 }
