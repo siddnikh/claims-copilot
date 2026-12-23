@@ -140,10 +140,25 @@ describe("sum insured cap (F6, clause 1.3)", () => {
     expect(r.reasons[0]).toContain("still available INR 20,000");
   });
 
-  test("gold: an unknown balance does not query; a missing sum insured skips the cap", () => {
+  test("gold: an unknown balance does not query", () => {
     expect(run({ lines: [room] }, SMART).decision).toBe("approve");
-    const noSi = adjudicateFacts({ ...buildFacts(big), member: { ...buildFacts(big).member!, sumInsuredPaise: 0 } }, [], FAMILY);
-    expect(noSi.payablePaise).toBe(8_000_000);
+  });
+
+  test("a missing sum insured queries as a system problem and keeps the payable as a suggestion", () => {
+    const noSi = (c: SyntheticClaim, ruleset: Ruleset) => adjudicateFacts({ ...buildFacts(c), member: { ...buildFacts(c).member!, sumInsuredPaise: 0 } }, [], ruleset);
+    // Family limits are fixed amounts, so the room cap still applies; the 1.3 cap is skipped.
+    const family = noSi({ plan: "FAMILY", lines: [{ description: "Room rent", category: "room_rent", qty: 2, rate: 9_000, amount: 18_000 }, { description: "Implants", category: "implant", amount: 70_000 }] }, FAMILY);
+    expect(family.decision).toBe("query");
+    expect(family.payablePaise).toBe(8_200_000);
+    expect(family.queryReasons).toEqual([{ category: "system", message: "Sum insured not available from the core system" }]);
+    expect(family.reasons[0]).toBe("Sum insured not available from the core system");
+    // Smart limits are a share of the sum insured: never computed from 0, the room is paid in full for the officer to confirm.
+    const smart = noSi({ lines: [{ description: "Room rent", category: "room_rent", qty: 2, rate: 9_000, amount: 18_000 }, { description: "Nursing charges", category: "nursing", amount: 2_000 }] }, SMART);
+    expect(smart.decision).toBe("query");
+    expect(smart.payablePaise).toBe(2_000_000);
+    expect(smart.lines[0].reason).toContain("sum insured not available");
+    expect(smart.steps).toEqual([]);
+    expect(smart.queryReasons.map((q) => q.category)).toEqual(["system"]);
   });
 
   test("strict: an unknown balance sends the claim to query as internal review; the payable is still computed", () => {

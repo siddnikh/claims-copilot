@@ -31,7 +31,7 @@ Tests: `bun test src/lib/adjudication src/lib/fraud`. The gold test asserts, for
    - Condition matching is deterministic keyword matching over the structured diagnosis and procedure fields (cataract, phaco, IOL, H25/H26; inguinal, hernioplasty; TKR, TKA; hysterectomy, TAH, LAVH; renal calculus, PCNL, URS, RIRS, ESWL, N20 and others). Umbilical, incisional, hiatus and femoral hernias are not 3.2. Model `notes` are free text for the officer, and they never feed condition matching, exclusions or the bilateral cataract cap. A match is ignored when the same clause negates it. For example, "No history of trauma or injury", "fracture ruled out" and "denies any accident" do not count.
 8. **Sub-limits (4.3), after all line deductions.** The cataract cap is per eye: Smart 40,000, Family 35,000, Senior 30,000, and twice that when the text says bilateral or both eyes. Proven by CLM012, 013, 016, 018 and 020. CLM016 applies 4.2 first and then the cap.
 9. **Co-pay (6.1).** Smart takes 10% when the patient is aged 61 or more at admission. Senior takes 20% always (CLM009, 013, 014, 018). Family has none. The co-pay is rounded half-up to the rupee. CLM013 and CLM018 show it applies after the sub-limit: min(admissible, 30,000) × 0.8 = 24,000.
-10. **Sum insured (1.3), last.** The payable is capped at `member.availableSumInsuredPaise` (the balance left this policy year) when the caller supplies it, else at the sum insured. A sum insured of 0 (missing from the core) skips the cap. A capped claim is `partial`, with the step "Capped at the sum insured INR … (clause 1.3)". Every gold payable is below its sum insured, and `gold.test.ts` asserts it. GetPolicy returns no balance today, so `availableSumInsuredPaise` is always unknown until the core adapter fills it.
+10. **Sum insured (1.3), last.** The payable is capped at `member.availableSumInsuredPaise` (the balance left this policy year) when the caller supplies it, else at the sum insured. A sum insured of 0 or missing from the core sends the claim to query (`system`, "Sum insured not available from the core system"). No limit is computed from 0: the 1.3 cap is skipped, Smart's percentage room limits are not applied (the room line says so), fixed limits still apply, and the payable stays as a suggestion. A capped claim is `partial`, with the step "Capped at the sum insured INR … (clause 1.3)". Every gold payable is below its sum insured, and `gold.test.ts` asserts it. GetPolicy returns no balance today, so `availableSumInsuredPaise` is always unknown until the core adapter fills it.
 
 ## Decision
 
@@ -54,7 +54,7 @@ Reasons follow the gold wording. They start with the fraud messages ("Bill total
 |---|---|
 | `internal_review` | Every high-severity signal (fraud checks and extraction trust signals, including unreadable pages); a clause-reasoning answer that fails verification, is below 0.7 confidence, or says "payable" for a held line; a missing first policy start date; an unknown sum insured balance under `irdai-strict`. |
 | `document_deficiency` | No admission date; no bill line items. |
-| `system` | The core could not return the policy, or the member record is missing; no ruleset for the plan; a claim type the ruleset does not configure. |
+| `system` | The core could not return the policy, or the member record is missing; the sum insured is missing or 0; no ruleset for the plan; a claim type the ruleset does not configure. |
 
 Results stored before engine 1.2.0 have no `queryReasons`.
 

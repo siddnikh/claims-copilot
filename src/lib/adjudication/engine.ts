@@ -68,7 +68,7 @@ function fieldValue(field: string, ctx: Ctx): string | number | boolean | null {
     case "plan":
       return ctx.ruleset.plan;
     case "sumInsuredPaise":
-      return ctx.facts.member?.sumInsuredPaise ?? null;
+      return ctx.facts.member && ctx.facts.member.sumInsuredPaise > 0 ? ctx.facts.member.sumInsuredPaise : null;
     case "stayDays":
       return ctx.stayDays;
     case "billedPaise":
@@ -236,8 +236,10 @@ function buildContext(facts: ClaimFacts, ruleset: Ruleset, billed: number, force
 
 // ---------- Helpers ----------
 
-function limitPaise(limit: RoomLimit, sumInsuredPaise: number): number {
-  return limit.kind === "fixed" ? limit.amountPaise : Math.round((sumInsuredPaise * limit.percent) / 100);
+// null when the limit is a share of a sum insured the core did not supply.
+function limitPaise(limit: RoomLimit, sumInsuredPaise: number | null): number | null {
+  if (limit.kind === "fixed") return limit.amountPaise;
+  return sumInsuredPaise === null ? null : Math.round((sumInsuredPaise * limit.percent) / 100);
 }
 
 const pct = (percent: number) => BigInt(Math.round(percent * 100));
@@ -412,12 +414,14 @@ export function adjudicateFacts(facts: ClaimFacts, fraudSignals: FraudSignalResu
 
   // 3. Room rent cap (4.1) and proportionate deduction (4.2).
   const rr = ruleset.roomRent;
-  const sumInsured = facts.member.sumInsuredPaise;
+  // A missing SumInsured arrives as 0; pricing against 0 would cap every Smart room at nothing.
+  const sumInsured = facts.member.sumInsuredPaise > 0 ? facts.member.sumInsuredPaise : null;
+  if (sumInsured === null) queryReasons.push({ category: "system", message: "Sum insured not available from the core system" });
   const isRoom = (l: FactLine) => l.category === "room_rent" || l.category === "icu" || matchesAny(l.description, rr.roomPatterns) !== null;
   const roomLines = ctx.claimType.roomRent ? remaining.filter(isRoom) : [];
   const singleRoomLine = roomLines.length === 1;
   const roomTypeIsIcu = matchesAny(facts.roomType.value ?? "", rr.icuPatterns) !== null;
-  type RoomCalc = { line: FactLine; payable: number; capped: boolean; rate: number | null; limit: number; days: number | null; icu: boolean };
+  type RoomCalc = { line: FactLine; payable: number; capped: boolean; rate: number | null; limit: number | null; days: number | null; icu: boolean };
   const roomCalcs: RoomCalc[] = roomLines.map((line) => {
     const icu = line.category === "icu" || matchesAny(line.description, rr.icuPatterns) !== null || (singleRoomLine && roomTypeIsIcu);
     const limit = limitPaise(icu ? rr.icu : rr.normal, sumInsured);
@@ -425,8 +429,8 @@ export function adjudicateFacts(facts: ClaimFacts, fraudSignals: FraudSignalResu
     const rate =
       line.ratePaise ?? (qty ? Math.round(line.amountPaise / qty) : null) ?? (singleRoomLine ? facts.roomRatePerDayPaise.value : null) ?? null;
     const days = qty ?? (rate ? line.amountPaise / rate : null) ?? (ctx.stayDays && ctx.stayDays > 0 ? ctx.stayDays : null);
-    const capped = rate !== null && days !== null && rate > limit;
-    const payable = capped ? Math.min(line.amountPaise, Math.round(limit * (days as number))) : line.amountPaise;
+    const capped = limit !== null && rate !== null && days !== null && rate > limit;
+    const payable = capped ? Math.min(line.amountPaise, Math.round((limit as number) * (days as number))) : line.amountPaise;
     return { line, payable, capped, rate, limit, days, icu };
   });
   const anyCapped = roomCalcs.some((r) => r.capped);
@@ -437,7 +441,7 @@ export function adjudicateFacts(facts: ClaimFacts, fraudSignals: FraudSignalResu
   if (prorate) {
     if (singleRoomLine && roomCalcs[0].rate) {
       // Per-day rate ratio limit/charged (gold CLM003, 005, 008, 010, 015, 016, 019).
-      propNum = BigInt(roomCalcs[0].limit);
+      propNum = BigInt(roomCalcs[0].limit as number);
       propDen = BigInt(roomCalcs[0].rate);
     } else {
       propNum = BigInt(propBasis.reduce((s, r) => s + r.payable, 0));
@@ -452,8 +456,10 @@ export function adjudicateFacts(facts: ClaimFacts, fraudSignals: FraudSignalResu
     let reason: string;
     let clauses = [coverage];
     if (calc.capped) {
-      reason = `Room rent capped at ₹${rupeesText(calc.limit)}/day (${kind} limit) × ${calc.days} day(s); charged ₹${rupeesText(calc.rate as number)}/day (clause ${rr.limitClause})`;
+      reason = `Room rent capped at ₹${rupeesText(calc.limit as number)}/day (${kind} limit) × ${calc.days} day(s); charged ₹${rupeesText(calc.rate as number)}/day (clause ${rr.limitClause})`;
       clauses = [rr.limitClause];
+    } else if (calc.limit === null) {
+      reason = `Paid in full: sum insured not available, so the ${kind} limit (a share of the sum insured, clause ${rr.limitClause}) was not applied; officer to confirm`;
     } else if (calc.rate === null) {
       reason = `Paid in full: room rate per day not found, ${kind} limit ₹${rupeesText(calc.limit)}/day not applied`;
     } else {
@@ -593,8 +599,7 @@ export function adjudicateFacts(facts: ClaimFacts, fraudSignals: FraudSignalResu
   const siRule = profile.sumInsured;
   if (siRule.cap) {
     const available = facts.member.availableSumInsuredPaise ?? null;
-    const full = facts.member.sumInsuredPaise > 0 ? facts.member.sumInsuredPaise : null;
-    const limit = available ?? full;
+    const limit = available ?? sumInsured;
     if (available === null && siRule.unknownBalance === "query") {
       review(`Sum insured still available this policy year is not known from the core system; officer to confirm the balance before paying (clause ${ruleset.sumInsuredClause})`);
     }
