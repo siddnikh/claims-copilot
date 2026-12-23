@@ -1,4 +1,4 @@
-import type { AdjudicationResult, Citation, ClaimFacts, DecisionKind, FactLine, FraudSignalResult, LineDecision } from "@/lib/types";
+import type { AdjudicationResult, Citation, ClaimFacts, DecisionKind, FactLine, FraudSignalResult, LineDecision, QueryCategory, QueryReason } from "@/lib/types";
 import {
   addDays,
   addMonths,
@@ -17,7 +17,7 @@ import {
 import type { ClaimTypeDef, Predicate, RoomLimit, Ruleset } from "./policies";
 import { verifyInterpretation, type ClauseInterpretation } from "./clause-reasoning";
 
-export const ENGINE_VERSION = "1.1.0";
+export const ENGINE_VERSION = "1.2.0";
 
 // Page and clause-reasoning confidence below this sends the claim to query instead of trusting the model.
 export const MIN_MODEL_CONFIDENCE = 0.7;
@@ -35,7 +35,7 @@ export type EngineOptions = {
   diagnosisInterpretation?: ClauseInterpretation | null;
 };
 
-export type EngineResult = Omit<AdjudicationResult, "lines"> & { lines: EngineLineDecision[] };
+export type EngineResult = Omit<AdjudicationResult, "lines" | "queryReasons"> & { lines: EngineLineDecision[]; queryReasons: QueryReason[] };
 
 type Ctx = {
   ruleset: Ruleset;
@@ -68,7 +68,7 @@ function fieldValue(field: string, ctx: Ctx): string | number | boolean | null {
     case "plan":
       return ctx.ruleset.plan;
     case "sumInsuredPaise":
-      return ctx.facts.member?.sumInsuredPaise ?? null;
+      return ctx.facts.member && ctx.facts.member.sumInsuredPaise > 0 ? ctx.facts.member.sumInsuredPaise : null;
     case "stayDays":
       return ctx.stayDays;
     case "billedPaise":
@@ -236,13 +236,15 @@ function buildContext(facts: ClaimFacts, ruleset: Ruleset, billed: number, force
 
 // ---------- Helpers ----------
 
-function limitPaise(limit: RoomLimit, sumInsuredPaise: number): number {
-  return limit.kind === "fixed" ? limit.amountPaise : Math.round((sumInsuredPaise * limit.percent) / 100);
+// null when the limit is a share of a sum insured the core did not supply.
+function limitPaise(limit: RoomLimit, sumInsuredPaise: number | null): number | null {
+  if (limit.kind === "fixed") return limit.amountPaise;
+  return sumInsuredPaise === null ? null : Math.round((sumInsuredPaise * limit.percent) / 100);
 }
 
 const pct = (percent: number) => BigInt(Math.round(percent * 100));
 
-function emptyResult(facts: ClaimFacts, ruleset: Ruleset | null, decision: DecisionKind, reasons: string[]): EngineResult {
+function emptyResult(facts: ClaimFacts, ruleset: Ruleset | null, decision: DecisionKind, queryReasons: QueryReason[]): EngineResult {
   const deduped = dedupeBillPages(facts);
   const billed = sumPaise(deduped.lines);
   return {
@@ -261,16 +263,17 @@ function emptyResult(facts: ClaimFacts, ruleset: Ruleset | null, decision: Decis
     })),
     steps: [],
     citations: [],
-    reasons,
+    reasons: queryReasons.map((q) => q.message),
     notices: [],
+    queryReasons,
     engineVersion: ENGINE_VERSION,
     rulesetVersion: ruleset?.version ?? "none",
   };
 }
 
 // Result for a claim the engine cannot price (no member record, no ruleset for the plan): sent to query.
-export function unadjudicable(facts: ClaimFacts, reason: string, ruleset: Ruleset | null = null): EngineResult {
-  return emptyResult(facts, ruleset, "query", [reason]);
+export function unadjudicable(facts: ClaimFacts, reason: string, ruleset: Ruleset | null = null, category: QueryCategory = "system"): EngineResult {
+  return emptyResult(facts, ruleset, "query", [{ category, message: reason }]);
 }
 
 // ---------- Engine ----------
@@ -282,7 +285,9 @@ export function adjudicateFacts(facts: ClaimFacts, fraudSignals: FraudSignalResu
   // Callers may already include these; duplicate messages collapse in the reasons below.
   const fraud = [...fraudSignals, ...extractionTrustSignals(facts)];
 
-  const queryReasons: string[] = [];
+  const queryReasons: QueryReason[] = [];
+  const review = (message: string) => queryReasons.push({ category: "internal_review", message });
+  const profile = ruleset.profile;
   const notices: FraudSignalResult[] = [];
   const usedClauses = new Set<string>();
 
@@ -291,7 +296,7 @@ export function adjudicateFacts(facts: ClaimFacts, fraudSignals: FraudSignalResu
   if (options.diagnosisInterpretation) {
     const check = verifyInterpretation(options.diagnosisInterpretation, ruleset.clauses);
     if (check.ok) forced.add(check.clause.id);
-    else queryReasons.push(check.reason);
+    else review(check.reason);
   }
 
   // 1. Billed = sum of lines, duplicated bill pages counted once.
@@ -302,7 +307,7 @@ export function adjudicateFacts(facts: ClaimFacts, fraudSignals: FraudSignalResu
 
   const ctx = buildContext(facts, ruleset, billed, forced);
   if (!ctx.claimType) return unadjudicable(facts, `Claim type "${facts.claimType}" is not configured for ${ruleset.planName}`, ruleset);
-  if (billed <= 0) return unadjudicable(facts, "No bill line items found", ruleset);
+  if (billed <= 0) return unadjudicable(facts, "No bill line items found", ruleset, "document_deficiency");
   const coverage = ctx.claimType.clause;
 
   const lines: EngineLineDecision[] = [];
@@ -315,6 +320,7 @@ export function adjudicateFacts(facts: ClaimFacts, fraudSignals: FraudSignalResu
   // 2. Non-payables first (5.1): keyword rules decide; extraction category and clause reasoning are fallbacks.
   const np = ruleset.nonPayables;
   const remaining: FactLine[] = [];
+  const checkPositions = new Set<number>();
   for (const line of facts.lines) {
     const dup = duplicateOf.get(line.position);
     if (dup) {
@@ -331,6 +337,19 @@ export function adjudicateFacts(facts: ClaimFacts, fraudSignals: FraudSignalResu
       continue;
     }
     const item = np.items.find((i) => matchesAny(line.description, i.patterns));
+    if (item?.payableWhen && profile.nonPayables.itemExceptions && matchesAny(line.description, item.payableWhen.patterns)) {
+      put({
+        position: line.position,
+        description: line.description,
+        category: line.category,
+        billedPaise: line.amountPaise,
+        payablePaise: line.amountPaise,
+        reason: `Paid in full: listed as ${item.label} under clause ${np.clause}, but ${item.payableWhen.label}`,
+        clauses: [coverage, np.clause],
+        decidedBy: "keyword_rule",
+      });
+      continue;
+    }
     if (item) {
       const overridden = line.category !== "non_payable" ? ` (rule overrides extraction category "${line.category}")` : "";
       put({
@@ -349,9 +368,9 @@ export function adjudicateFacts(facts: ClaimFacts, fraudSignals: FraudSignalResu
     if (interp && (line.category === "non_payable" || line.category === "other")) {
       const check = verifyInterpretation(interp, ruleset.clauses);
       if (!check.ok) {
-        queryReasons.push(`Line ${line.position} "${line.description}": ${check.reason}`);
+        review(`Line ${line.position} "${line.description}": ${check.reason}`);
       } else if (!(interp.confidence >= MIN_MODEL_CONFIDENCE)) {
-        queryReasons.push(`Line ${line.position} "${line.description}": clause reasoning confidence ${interp.confidence} is below ${MIN_MODEL_CONFIDENCE}; officer to confirm`);
+        review(`Line ${line.position} "${line.description}": clause reasoning confidence ${interp.confidence} is below ${MIN_MODEL_CONFIDENCE}; officer to confirm`);
       } else if (interp.verdict === "non_payable") {
         put({
           position: line.position,
@@ -364,12 +383,20 @@ export function adjudicateFacts(facts: ClaimFacts, fraudSignals: FraudSignalResu
           decidedBy: "clause_reasoning",
         });
         continue;
-      } else if (interp.verdict === "payable" && line.category === "non_payable") {
+      } else if (interp.verdict === "payable" && line.category === "non_payable" && profile.unlistedNonPayable === "remove") {
         // A model verdict may lower or hold the payable, never raise it: the line stays out until an officer confirms.
-        queryReasons.push(`Line ${line.position} "${line.description}": clause reasoning says payable under clause ${check.clause.id}; held as non-payable until an officer confirms`);
+        review(`Line ${line.position} "${line.description}": clause reasoning says payable under clause ${check.clause.id}; held as non-payable until an officer confirms`);
       }
     }
-    if (line.category === "non_payable") {
+    if (line.category === "non_payable" && profile.unlistedNonPayable === "pay_and_check") {
+      checkPositions.add(line.position);
+      notices.push({
+        type: "possible_non_payable",
+        severity: "low",
+        message: `Line ${line.position} "${line.description}" was classified non-payable by extraction but matches no item listed in clause ${np.clause}; paid, officer to check`,
+        evidence: { position: line.position, description: line.description, amountPaise: line.amountPaise, pageId: line.pageId },
+      });
+    } else if (line.category === "non_payable") {
       put({
         position: line.position,
         description: line.description,
@@ -387,12 +414,14 @@ export function adjudicateFacts(facts: ClaimFacts, fraudSignals: FraudSignalResu
 
   // 3. Room rent cap (4.1) and proportionate deduction (4.2).
   const rr = ruleset.roomRent;
-  const sumInsured = facts.member.sumInsuredPaise;
+  // A missing SumInsured arrives as 0; pricing against 0 would cap every Smart room at nothing.
+  const sumInsured = facts.member.sumInsuredPaise > 0 ? facts.member.sumInsuredPaise : null;
+  if (sumInsured === null) queryReasons.push({ category: "system", message: "Sum insured not available from the core system" });
   const isRoom = (l: FactLine) => l.category === "room_rent" || l.category === "icu" || matchesAny(l.description, rr.roomPatterns) !== null;
   const roomLines = ctx.claimType.roomRent ? remaining.filter(isRoom) : [];
   const singleRoomLine = roomLines.length === 1;
   const roomTypeIsIcu = matchesAny(facts.roomType.value ?? "", rr.icuPatterns) !== null;
-  type RoomCalc = { line: FactLine; payable: number; capped: boolean; rate: number | null; limit: number; days: number | null; icu: boolean };
+  type RoomCalc = { line: FactLine; payable: number; capped: boolean; rate: number | null; limit: number | null; days: number | null; icu: boolean };
   const roomCalcs: RoomCalc[] = roomLines.map((line) => {
     const icu = line.category === "icu" || matchesAny(line.description, rr.icuPatterns) !== null || (singleRoomLine && roomTypeIsIcu);
     const limit = limitPaise(icu ? rr.icu : rr.normal, sumInsured);
@@ -400,21 +429,23 @@ export function adjudicateFacts(facts: ClaimFacts, fraudSignals: FraudSignalResu
     const rate =
       line.ratePaise ?? (qty ? Math.round(line.amountPaise / qty) : null) ?? (singleRoomLine ? facts.roomRatePerDayPaise.value : null) ?? null;
     const days = qty ?? (rate ? line.amountPaise / rate : null) ?? (ctx.stayDays && ctx.stayDays > 0 ? ctx.stayDays : null);
-    const capped = rate !== null && days !== null && rate > limit;
-    const payable = capped ? Math.min(line.amountPaise, Math.round(limit * (days as number))) : line.amountPaise;
+    const capped = limit !== null && rate !== null && days !== null && rate > limit;
+    const payable = capped ? Math.min(line.amountPaise, Math.round((limit as number) * (days as number))) : line.amountPaise;
     return { line, payable, capped, rate, limit, days, icu };
   });
   const anyCapped = roomCalcs.some((r) => r.capped);
+  const propBasis = profile.proportionate.applyOnIcu ? roomCalcs : roomCalcs.filter((r) => !r.icu);
+  const prorate = propBasis.some((r) => r.capped);
   let propNum = BigInt(1);
   let propDen = BigInt(1);
-  if (anyCapped) {
+  if (prorate) {
     if (singleRoomLine && roomCalcs[0].rate) {
       // Per-day rate ratio limit/charged (gold CLM003, 005, 008, 010, 015, 016, 019).
-      propNum = BigInt(roomCalcs[0].limit);
+      propNum = BigInt(roomCalcs[0].limit as number);
       propDen = BigInt(roomCalcs[0].rate);
     } else {
-      propNum = BigInt(roomCalcs.reduce((s, r) => s + r.payable, 0));
-      propDen = BigInt(roomCalcs.reduce((s, r) => s + r.line.amountPaise, 0));
+      propNum = BigInt(propBasis.reduce((s, r) => s + r.payable, 0));
+      propDen = BigInt(propBasis.reduce((s, r) => s + r.line.amountPaise, 0));
     }
   }
   const ratioText = `${rupeesText(Number(propNum))}/${rupeesText(Number(propDen))}`;
@@ -425,8 +456,10 @@ export function adjudicateFacts(facts: ClaimFacts, fraudSignals: FraudSignalResu
     let reason: string;
     let clauses = [coverage];
     if (calc.capped) {
-      reason = `Room rent capped at ₹${rupeesText(calc.limit)}/day (${kind} limit) × ${calc.days} day(s); charged ₹${rupeesText(calc.rate as number)}/day (clause ${rr.limitClause})`;
+      reason = `Room rent capped at ₹${rupeesText(calc.limit as number)}/day (${kind} limit) × ${calc.days} day(s); charged ₹${rupeesText(calc.rate as number)}/day (clause ${rr.limitClause})`;
       clauses = [rr.limitClause];
+    } else if (calc.limit === null) {
+      reason = `Paid in full: sum insured not available, so the ${kind} limit (a share of the sum insured, clause ${rr.limitClause}) was not applied; officer to confirm`;
     } else if (calc.rate === null) {
       reason = `Paid in full: room rate per day not found, ${kind} limit ₹${rupeesText(calc.limit)}/day not applied`;
     } else {
@@ -439,13 +472,17 @@ export function adjudicateFacts(facts: ClaimFacts, fraudSignals: FraudSignalResu
   for (const line of remaining) {
     if (roomPositions.has(line.position)) continue;
     const base = { position: line.position, description: line.description, category: line.category, billedPaise: line.amountPaise, decidedBy: "extraction_category" as const };
-    if (anyCapped && rr.proportionateCategories.includes(line.category)) {
+    if (prorate && rr.proportionateCategories.includes(line.category)) {
       put({
         ...base,
         payablePaise: scaleToRupeePaise(line.amountPaise, propNum, propDen),
         reason: `Paid at ${ratioText} of charged amount because room rent is above the limit, rounded to the rupee (clause ${rr.proportionateClause})`,
         clauses: [rr.proportionateClause],
       });
+    } else if (anyCapped && !prorate && rr.proportionateCategories.includes(line.category)) {
+      put({ ...base, payablePaise: line.amountPaise, reason: `Paid in full: the ICU room is above its limit, but the ruleset does not apply proportionate deduction (clause ${rr.proportionateClause}) to ICU stays`, clauses: [coverage, rr.proportionateClause] });
+    } else if (checkPositions.has(line.position)) {
+      put({ ...base, payablePaise: line.amountPaise, reason: `Paid in full (clause ${coverage}): classified non-payable by extraction, but not an item listed in clause ${np.clause}; officer to check`, clauses: [coverage, np.clause] });
     } else if (anyCapped) {
       put({ ...base, payablePaise: line.amountPaise, reason: `Paid in full: ${line.category} is not reduced under clause ${rr.proportionateClause}`, clauses: [coverage, rr.proportionateClause] });
     } else {
@@ -486,14 +523,14 @@ export function adjudicateFacts(facts: ClaimFacts, fraudSignals: FraudSignalResu
   }
   if (!barred) {
     if (!ctx.admission) {
-      queryReasons.push("Admission date not found; waiting periods and age at admission cannot be checked");
+      queryReasons.push({ category: "document_deficiency", message: "Admission date not found; waiting periods and age at admission cannot be checked" });
     } else {
       const start = parseDate(facts.member.firstPolicyStartDate);
       for (const wp of ruleset.waitingPeriods) {
         const applies = evaluatePredicate(wp.appliesWhen, ctx) || (forced.has(wp.clause) && options.diagnosisInterpretation?.verdict === "waiting_period");
         if (!applies) continue;
         if (!start) {
-          queryReasons.push(`First policy start date not available; ${wp.label.toLowerCase()} (clause ${wp.clause}) cannot be checked`);
+          review(`First policy start date not available; ${wp.label.toLowerCase()} (clause ${wp.clause}) cannot be checked`);
           continue;
         }
         const coveredFrom = "days" in wp.period ? addDays(start, wp.period.days) : addMonths(start, wp.period.months);
@@ -557,19 +594,35 @@ export function adjudicateFacts(facts: ClaimFacts, fraudSignals: FraudSignalResu
     step(`${cp.label} (clause ${cp.clause})`, -delta, [cp.clause]);
     reasons.push(`Co-pay ${cp.percent}% (clause ${cp.clause})`);
   }
+  // 7. Sum insured (1.3): never pay more than is left of the sum insured for the policy year.
+  let sumInsuredDelta = 0;
+  const siRule = profile.sumInsured;
+  if (siRule.cap) {
+    const available = facts.member.availableSumInsuredPaise ?? null;
+    const limit = available ?? sumInsured;
+    if (available === null && siRule.unknownBalance === "query") {
+      review(`Sum insured still available this policy year is not known from the core system; officer to confirm the balance before paying (clause ${ruleset.sumInsuredClause})`);
+    }
+    if (limit !== null && running > limit) {
+      sumInsuredDelta = running - limit;
+      const label = `${available === null ? "Capped at the sum insured" : "Capped at the sum insured still available"} INR ${rupeesText(limit)} (clause ${ruleset.sumInsuredClause})`;
+      step(label, -sumInsuredDelta, [ruleset.sumInsuredClause]);
+      reasons.push(label);
+    }
+  }
   const payable = Math.max(0, running);
 
-  // 7. Decision.
+  // 8. Decision.
   const fraudQuery = fraud.filter((f) => f.severity === "high");
   const fraudReasons = [...new Set(fraudQuery.map((f) => f.message))];
   if (fraudQuery.length) usedClauses.add(ruleset.decision.fraudClause);
-  if (!barred && subLimitDelta === 0 && copayDelta === 0) reasons.push("Payable as per policy");
+  if (!barred && subLimitDelta === 0 && copayDelta === 0 && sumInsuredDelta === 0) reasons.push("Payable as per policy");
 
   let decision: DecisionKind;
   if (fraudQuery.length || queryReasons.length) decision = "query";
   else if (payable === 0) decision = "reject";
   else if (payable === billed) decision = "approve";
-  else if (roomDelta > 0 || propDelta > 0 || subLimitDelta > 0 || copayDelta > 0) decision = "partial";
+  else if (roomDelta > 0 || propDelta > 0 || subLimitDelta > 0 || copayDelta > 0 || sumInsuredDelta > 0) decision = "partial";
   else decision = npTotal / billed <= ruleset.decision.approveMaxNonPayableRatio ? "approve" : "partial";
 
   const citations: Citation[] = [...usedClauses]
@@ -584,8 +637,9 @@ export function adjudicateFacts(facts: ClaimFacts, fraudSignals: FraudSignalResu
     lines,
     steps,
     citations,
-    reasons: [...fraudReasons, ...queryReasons, ...reasons],
+    reasons: [...fraudReasons, ...queryReasons.map((q) => q.message), ...reasons],
     notices,
+    queryReasons: [...fraudReasons.map((message) => ({ category: "internal_review" as const, message })), ...queryReasons],
     engineVersion: ENGINE_VERSION,
     rulesetVersion: ruleset.version,
   };

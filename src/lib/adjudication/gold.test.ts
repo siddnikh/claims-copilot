@@ -18,6 +18,9 @@ describe("gold set CLM001-CLM020", () => {
       expect(result.payablePaise).toBe(row.payable_amount * 100);
       expect(result.billedPaise).toBe(row.total_billed * 100);
       expect(result.decision).toBe(row.decision as typeof result.decision);
+      // The 1.3 sum insured cap must never be what decides a gold payable.
+      expect(row.payable_amount * 100).toBeLessThan(facts.member!.sumInsuredPaise);
+      expect((result.queryReasons ?? []).length > 0).toBe(row.decision === "query");
       const cited = result.citations.map((c) => c.clause);
       for (const clause of row.policy_clauses) expect(cited).toContain(clause);
 

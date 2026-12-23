@@ -2,13 +2,13 @@ import type { AdjudicationResult, ClaimFacts, FraudSignalResult } from "@/lib/ty
 import { matchesAny } from "@/lib/claim-utils";
 import { interpretClause, type ClauseInterpretation } from "./clause-reasoning";
 import { adjudicateFacts, ENGINE_VERSION, unadjudicable } from "./engine";
-import { RULESET_VERSION, rulesetForPlan } from "./policies";
+import { GOLD_PROFILE, RULESET_VERSION, rulesetForPlan, type RuleProfile } from "./policies";
 
 export { ENGINE_VERSION, RULESET_VERSION };
 
-export async function adjudicate(facts: ClaimFacts, fraud: FraudSignalResult[]): Promise<AdjudicationResult> {
+export async function adjudicate(facts: ClaimFacts, fraud: FraudSignalResult[], profile: RuleProfile = GOLD_PROFILE): Promise<AdjudicationResult> {
   if (!facts.member) return unadjudicable(facts, "Member record not available from the core system");
-  const ruleset = rulesetForPlan(facts.member.plan);
+  const ruleset = rulesetForPlan(facts.member.plan, profile);
   if (!ruleset) return unadjudicable(facts, `No ruleset for plan "${facts.member.plan}"`);
 
   // Only lines the deterministic rules cannot place go to clause reasoning; today it always answers null.

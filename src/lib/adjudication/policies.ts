@@ -3,7 +3,7 @@ import type { LineCategory } from "@/lib/types";
 // Rulesets are data. The engine (engine.ts) only knows the rule SHAPES below; plan parameters, clause
 // text, conditions, claim types, sub-limits, waiting periods and co-pay rules all live here.
 // Bump RULESET_VERSION on any change so stored adjudications record which rules produced them.
-export const RULESET_VERSION = "2026-12-23.1";
+export const RULESET_VERSION = "2026-12-23.2";
 
 export type Clause = { id: string; title: string; text: string };
 
@@ -34,7 +34,48 @@ export type ConditionDef = { id: string; label: string; patterns: string[]; stat
 
 export type RoomLimit = { kind: "percent_of_sum_insured"; percent: number } | { kind: "fixed"; amountPaise: number };
 
-export type NonPayableItem = { id: string; label: string; patterns: string[] };
+// payableWhen: an item-level exception from the standard non-medical items annexure (List I, "Sterilized
+// Gloves Payable / Unsterilized Gloves not payable"). Only applied when the profile turns item exceptions on.
+export type NonPayableItem = { id: string; label: string; patterns: string[]; payableWhen?: { label: string; patterns: string[] } };
+
+// Behaviours where the gold set's conventions and a strict reading of IRDAI rules differ (docs/reviews/legal.md
+// F4, F6). GOLD_PROFILE reproduces CLM001-020 exactly and is the default; IRDAI_STRICT_PROFILE is the
+// setting for a real deployment.
+export type RuleProfile = {
+  id: string;
+  // F4.1, PPMC Section 2 para 16.3. "remove": a line the extraction labels non_payable that matches no listed
+  // item is removed and marked for the officer. "pay_and_check": it is paid, with an officer notice.
+  unlistedNonPayable: "remove" | "pay_and_check";
+  // F4.3. Whether a capped ICU room triggers the 4.2 proportionate deduction on nursing, doctor and OT lines.
+  proportionate: { applyOnIcu: boolean };
+  // F4.2. Whether NonPayableItem.payableWhen exceptions apply.
+  nonPayables: { itemExceptions: boolean };
+  // F6, clause 1.3. cap: payable never exceeds the available sum insured (or the sum insured when the
+  // balance is unknown). unknownBalance "query" sends the claim to query when the core gives no balance.
+  sumInsured: { cap: boolean; unknownBalance: "assume_sum_insured" | "query" };
+};
+
+export const GOLD_PROFILE: RuleProfile = {
+  id: "gold",
+  unlistedNonPayable: "remove",
+  proportionate: { applyOnIcu: true },
+  nonPayables: { itemExceptions: false },
+  // Every gold payable is below its sum insured, so the cap never fires on CLM001-020.
+  sumInsured: { cap: true, unknownBalance: "assume_sum_insured" },
+};
+
+export const IRDAI_STRICT_PROFILE: RuleProfile = {
+  id: "irdai-strict",
+  unlistedNonPayable: "pay_and_check",
+  // IRDAI/HLT/REG/CIR/151/06/2020 barred proportionate deduction on ICU; repealed into the 2024 HMC, but most
+  // wordings still print the limit.
+  proportionate: { applyOnIcu: false },
+  nonPayables: { itemExceptions: true },
+  // GetPolicy returns no balance, so under this profile every claim queries until the core adapter supplies one.
+  sumInsured: { cap: true, unknownBalance: "query" },
+};
+
+export const PROFILES: RuleProfile[] = [GOLD_PROFILE, IRDAI_STRICT_PROFILE];
 
 export type ClaimTypeDef = {
   id: string;
@@ -97,6 +138,8 @@ export type Ruleset = {
   subLimits: SubLimitRule[]; // applied in order, after line rules
   copays: CopayRule[]; // applied in order, last
   copayStacking: "sequential" | "additive";
+  profile: RuleProfile;
+  sumInsuredClause: string;
   decision: {
     // A claim whose only reduction is 5.1 non-payables is "approve" while the non-payable share of billed
     // stays at or below this ratio, else "partial". Gold pins it between 1.54% (CLM017 approve) and
@@ -201,7 +244,12 @@ const NON_PAYABLES: NonPayableItem[] = [
   { id: "toiletries", label: "toiletries", patterns: ["toiletr", "toilet kit", "hygiene kit"] },
   { id: "attendant", label: "attendant charges", patterns: ["attendant", "attender"] },
   { id: "documentation", label: "documentation charges", patterns: ["documentation", "medical records? (charges|fee)", "file charges"] },
-  { id: "gloves", label: "gloves", patterns: ["\\bgloves?\\b"] },
+  {
+    id: "gloves",
+    label: "gloves",
+    patterns: ["\\bgloves?\\b"],
+    payableWhen: { label: "sterilised gloves are payable (standard non-medical items list, List I)", patterns: ["^(?!.*\\b(un|non[- ]?)steril).*\\b(steril|surgical)"] },
+  },
   { id: "telephone", label: "telephone charges", patterns: ["telephone", "\\bphone charges", "\\bstd\\b.*call", "\\bisd\\b"] },
   { id: "cosmetic", label: "cosmetic charges", patterns: ["cosmetic"] },
 ];
@@ -283,6 +331,8 @@ function makeRuleset(p: PlanParams): Ruleset {
     subLimits: [{ id: "cataract", clause: "4.3", label: "Cataract sub-limit", capPaise: p.cataractCapPaise, per: "eye", when: { condition: "cataract" } }],
     copays: p.copays,
     copayStacking: "sequential",
+    profile: GOLD_PROFILE,
+    sumInsuredClause: "1.3",
     decision: { approveMaxNonPayableRatio: 0.05, fraudClause: "7.4" },
   };
 }
@@ -331,8 +381,15 @@ export const SENIOR: Ruleset = makeRuleset({
 
 export const RULESETS: Ruleset[] = [SMART, FAMILY, SENIOR];
 
-export function rulesetForPlan(plan: string | null | undefined): Ruleset | null {
+// A non-default profile is part of the version, so stored adjudications record which settings produced them.
+export function withProfile(ruleset: Ruleset, profile: RuleProfile): Ruleset {
+  const base = ruleset.version.split("+")[0];
+  return { ...ruleset, profile, version: profile.id === GOLD_PROFILE.id ? base : `${base}+${profile.id}` };
+}
+
+export function rulesetForPlan(plan: string | null | undefined, profile: RuleProfile = GOLD_PROFILE): Ruleset | null {
   const key = (plan ?? "").trim().toLowerCase();
   if (!key) return null;
-  return RULESETS.find((r) => r.plan.toLowerCase() === key || r.planAliases.includes(key)) ?? null;
+  const ruleset = RULESETS.find((r) => r.plan.toLowerCase() === key || r.planAliases.includes(key));
+  return ruleset ? withProfile(ruleset, profile) : null;
 }
