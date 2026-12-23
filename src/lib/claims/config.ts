@@ -49,3 +49,5 @@ export const PILOT_LETTER_LINKS = {
   replyEmail: "claims@starr.example",
   contact: "1800-000-0001",
 };
+
+export const LAYOUT_COOKIE = "cc-claim-layout";

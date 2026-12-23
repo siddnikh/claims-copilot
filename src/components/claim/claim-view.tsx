@@ -1,8 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AlertTriangleIcon } from "lucide-react";
-import { useDefaultLayout } from "react-resizable-panels";
+import type { Layout } from "react-resizable-panels";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Progress } from "@/components/ui/progress";
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@/components/ui/resizable";
@@ -21,6 +21,7 @@ import { PageViewer, ZOOM_STEPS } from "@/components/claim/page-viewer";
 import { SignalsTab } from "@/components/claim/signals-tab";
 import { SummaryTab } from "@/components/claim/summary-tab";
 import type { ClaimViewData } from "@/components/claim/types";
+import { LAYOUT_COOKIE } from "@/lib/claims/config";
 
 const TAB_LABEL: Record<ClaimTab, string> = { summary: "Summary", lines: "Lines", fraud: "Signals", identity: "Identity", history: "History", chat: "Ask" };
 
@@ -51,13 +52,10 @@ function useOpenedChecks(key: string) {
   return [opened, mark] as const;
 }
 
-// localStorage only exists in the browser; on the server the default layout renders.
-const layoutStorage = {
-  getItem: (key: string) => (typeof window === "undefined" ? null : window.localStorage.getItem(key)),
-  setItem: (key: string, value: string) => {
-    if (typeof window !== "undefined") window.localStorage.setItem(key, value);
-  },
-};
+// Saved in a cookie, not localStorage, so the server renders the officer's pane widths and hydration matches.
+function saveLayout(layout: Layout) {
+  document.cookie = `${LAYOUT_COOKIE}=${encodeURIComponent(JSON.stringify(layout))}; path=/claims; max-age=31536000; samesite=lax`;
+}
 
 function replaceQuery(params: Record<string, string | null>) {
   const url = new URL(window.location.href);
@@ -68,7 +66,7 @@ function replaceQuery(params: Record<string, string | null>) {
   window.history.replaceState(window.history.state, "", url);
 }
 
-export function ClaimView({ data, initial }: { data: ClaimViewData; initial: InitialState }) {
+export function ClaimView({ data, initial, layout }: { data: ClaimViewData; initial: InitialState; layout?: Layout }) {
   const firstPage = (data.pages.find((p) => p.docType === "bill" && p.status === "done") ?? data.pages.find((p) => p.status === "done") ?? data.pages[0])?.id ?? null;
   const initialField = initial.field ? data.fields.find((f) => f.name === initial.field) : undefined;
   const initialLine = initial.line != null ? data.lines.find((l) => l.position === initial.line) : undefined;
@@ -83,10 +81,11 @@ export function ClaimView({ data, initial }: { data: ClaimViewData; initial: Ini
   const [openedChecks, markCheck] = useOpenedChecks(`${data.claim.id}:${data.adjudication?.id ?? "none"}`);
   const [zoom, setZoom] = useState(1);
   const [rotation, setRotation] = useState(0);
-  // Pane widths are saved per officer in this browser (UX spec 3.3).
-  const layout = useDefaultLayout({ id: `claim-view-${data.viewer.id}`, storage: layoutStorage });
 
+  const openedFor = useRef<string | null>(null);
   useEffect(() => {
+    if (openedFor.current === data.claim.id) return;
+    openedFor.current = data.claim.id;
     markOpened(data.claim.id).catch(() => {});
   }, [data.claim.id]);
 
@@ -189,9 +188,9 @@ export function ClaimView({ data, initial }: { data: ClaimViewData; initial: Ini
         <ResizablePanelGroup
           orientation="horizontal"
           className="min-h-0 flex-1 rounded-lg border"
-          id={`claim-view-${data.viewer.id}`}
-          defaultLayout={layout.defaultLayout}
-          onLayoutChanged={layout.onLayoutChanged}
+          id="claim-view"
+          defaultLayout={layout}
+          onLayoutChanged={saveLayout}
         >
           <ResizablePanel id="rail" defaultSize="9%" minSize="7%" maxSize="18%" className="hidden xl:block">
             <PageRail />
@@ -268,7 +267,7 @@ export function ClaimView({ data, initial }: { data: ClaimViewData; initial: Ini
                     <TabsContent value="history">
                       <HistoryTab />
                     </TabsContent>
-                    <TabsContent value="chat">
+                    <TabsContent value="chat" keepMounted className="data-hidden:hidden">
                       <AskTab />
                     </TabsContent>
                   </div>

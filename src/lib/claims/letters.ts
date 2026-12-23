@@ -43,7 +43,10 @@ export async function buildClaimSettlementLetter(claimId: string, officerName: s
   if (payablePaise !== adj.payablePaise) {
     return {
       ok: false,
-      error: "Your decision changes the copilot's amount, and the letter's line-by-line reasons come from the copilot's calculation. Write the deduction statement by hand for this claim.",
+      error:
+        decision === "reject"
+          ? "The copilot did not propose this rejection, so it has no member-facing reason to quote. Write the rejection letter by hand: state the policy clause you relied on and the Claims Review Committee approval date. Consistency signals must not be given as the reason."
+          : "Your decision changes the copilot's amount, and the letter's line-by-line reasons come from the copilot's calculation. Write the deduction statement by hand for this claim.",
     };
   }
   const cites = (adj.citations ?? {}) as { citations?: Citation[]; reasons?: string[] };

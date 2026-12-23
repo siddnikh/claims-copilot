@@ -27,6 +27,9 @@ export function QueryDialog({ open, onOpenChange }: { open: boolean; onOpenChang
     for (const c of data.checklist) if (!c.pages.length) items.push(`${c.label} (not found in the documents received)`);
     for (const p of data.pages) if (p.status === "failed") items.push(`Page ${p.number} of ${p.filename} could not be read: please send a clearer copy`);
     if (data.identity.kycNeeded && !data.pages.some((p) => p.docType === "id" && p.status === "done")) items.push("KYC documents (photo ID and address proof) for a payout of ₹1 lakh or more");
+    // Neutral document requests only: a consistency signal itself is never named to the hospital or member.
+    if (data.signals.some((x) => x.type === "total_mismatch")) items.push("A corrected final bill whose total matches its itemised charges");
+    if (data.signals.some((x) => x.type === "impossible_dates")) items.push("A discharge summary and final bill showing the correct admission and discharge dates");
     items.push("Indoor case papers for the full stay");
     return items;
   }, [data]);

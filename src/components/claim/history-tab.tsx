@@ -15,8 +15,8 @@ import type { ViewEvent, ViewSubmission } from "@/components/claim/types";
 function submissionState(s: ViewSubmission): { label: string; tone: keyof typeof TONE_CLASS } {
   if (s.status === "failed") return { label: "Refused by core", tone: "destructive" };
   if (s.status === "pending") return { label: s.attempts > 1 ? `Core busy, retrying (attempt ${s.attempts})` : "Sending", tone: "warning-outline" };
-  if (s.reconciledAt) return s.mismatch ? { label: "Core mismatch", tone: "destructive" } : { label: "Confirmed by core", tone: "success" };
-  return { label: "Recorded by core, confirming", tone: "neutral" };
+  if (s.reconciledAt) return s.mismatch ? { label: "Core mismatch", tone: "destructive" } : { label: "Confirmed by core, status checked", tone: "success" };
+  return { label: "Confirmed by core, status check pending", tone: "success" };
 }
 
 // Every decision ever sent to the core, oldest first. A pushed decision is not final: a reopened and changed
