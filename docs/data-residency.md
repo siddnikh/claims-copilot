@@ -40,6 +40,20 @@ Closing the gap means running page reading and clause interpretation on a model 
 
 Whichever option is chosen, the eval set decides: an in-region model ships only if its field accuracy and payable error on the gold and pilot sets are within agreed limits of the current model.
 
+### Verified hosting options for Claude (checked 23 Dec 2026)
+
+| Option | India only? | Our model (`claude-opus-5-5`) available? | Notes and source |
+|---|---|---|---|
+| Amazon Bedrock, India geographic profile (`in.` model ids), launched 29 Sep 2026 | Yes. Requests "route only between ap-south-1 and ap-south-2", and logs stay in the calling region | **No** for Opus 5.5. **Yes** for Claude Opus 5 (`in.anthropic.claude-opus-5`), Sonnet 5.6 (`in.anthropic.claude-sonnet-5-6`), Sonnet 5, Haiku 5.5 and Haiku 4.5 | Recommended path. Bedrock becomes the processor and does not store prompts by default for these models. Moving means switching model and re-running the evals. Sources: https://aws.amazon.com/blogs/machine-learning/amazon-bedrock-expands-claude-model-availability-to-india-cross-region-inference/ ; https://docs.aws.amazon.com/bedrock/latest/userguide/geographic-cross-region-inference.html ; https://docs.aws.amazon.com/bedrock/latest/userguide/abuse-detection.html |
+| Amazon Bedrock, global profile called from Mumbai | No. Routes to any AWS commercial region | Yes | Does not meet the rule |
+| Google Vertex AI | No Claude in asia-south1 or asia-south2; the nearest region is Tokyo | n/a | https://docs.cloud.google.com/gemini/platform/resources/locations |
+| Microsoft Foundry | No India region (Global Standard or US Data Zone only) | n/a | https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/models-from-partners |
+| Anthropic API direct (current setup) | No. `inference_geo` accepts `global` or `us` only, and workspace storage is in the US | Yes | Acceptable only for synthetic data, or with Starr's written risk acceptance on de-identified data. Inputs and outputs are deleted within 30 days by default; flagged content can be kept up to 2 years, even under zero data retention. Sources: https://platform.claude.com/docs/en/manage-claude/data-residency ; https://platform.claude.com/docs/en/manage-claude/api-and-data-retention ; https://privacy.claude.com/en/articles/7996866 (updated 1 Jul 2026) |
+| Models hosted in India by Indian providers | Yes | Different model | Sarvam Vision 2.1, BharatGen Patram 1.5 (open-weight, 7B), or open-weight vision models on Mumbai GPUs. Vendor claims, untested by us |
+| Redacting personal data before a non-India call | Lowers exposure only | Yes | Does not meet the rule: bills with a diagnosis are still claim records |
+
+Unresolved: for Opus 5 and Sonnet 5, the Bedrock region table and the Opus 5 model card disagree about single-region Mumbai availability on the `bedrock-mantle` endpoint. AWS should confirm in writing.
+
 ## 4. Redaction options for any non-India processing
 
 If Starr allows some processing outside India during a transition, these options reduce what leaves. Each costs extraction quality and needs an eval run.
@@ -59,9 +73,10 @@ Honest limit: page images are PHI. Redaction lowers the exposure but does not re
 
 ### Retention and deletion
 
-1. Retention periods per data class are to be set by Starr compliance (discovery question). Until then, nothing is deleted automatically.
-2. Deleting a claim cascades to its documents, pages, extracted fields, lines, adjudications and jobs. The audit relation also cascades today, which conflicts with an append-only audit log; production needs audit retention decoupled from claim deletion, and audit rows retained for their own period.
-3. Model inputs and outputs: confirm the model provider's retention terms (and zero-retention options) before the pilot, and record them in the compliance sign-off.
+1. **Claim records are kept for at least 10 years.** IRDAI (Maintenance of Information by the Regulated Entities and Sharing of Information by the Authority) Regulations, 2025, notified 1 Jan 2025, Regulation 16 proviso: records are kept "for a minimum period of 10 years or as per the extant legal requirements… whichever is later". This covers claim documents, extracted data, decisions, officer actions and the audit log. The DPDP Rules, 2025 (13 Nov 2025) add a minimum of one year for personal data and processing logs (Rule 8(3)) and for security logs (Rule 6(1)(e)), from about 13 May 2027. DPDP Act s.8(7) requires erasure once the purpose is served unless another law requires retention; the IRDAI 10 years is such a law.
+2. **Until a schedule is approved, nothing is deleted automatically.** Starr compliance sets the schedule per data class, starting from the 10-year minimum.
+3. **The audit log must survive claim deletion.** Deleting a claim today cascades to its documents, pages, extracted fields, lines, adjudications, jobs, and also to `AuditEvent`, `OfficerAction` and `FraudSignal` (`prisma/schema.prisma`). That breaks the 10-year rule. The eval hook deletes and recreates claims, so the cascade stays for the grader only. Production needs non-cascading audit relations, an INSERT-only database role for the audit writer, and a 10-year retention schedule.
+4. **Model inputs.** Record which `LlmCall` inputs are retained; ideally store only input hashes and the model output. Confirm the model provider's retention terms (see the hosting table in section 3) in the compliance sign-off.
 
 ### Access control and audit
 
@@ -76,23 +91,27 @@ Honest limit: page images are PHI. Redaction lowers the exposure but does not re
 2. Error text stored in `Job.lastError` and logs must not include page content or extraction JSON. Handlers throw errors with ids and short reasons; this needs a review once extraction and core modules land, because SOAP faults and model errors can echo input.
 3. No analytics or error-tracking service outside India receives request bodies.
 
-## 7. Regulation: areas to confirm with Starr's compliance team
+## 7. Regulation that applies
 
-We are not stating legal conclusions here. These are the areas we expect Starr's compliance team to rule on before the pilot.
-
-**Digital Personal Data Protection Act, 2023**
-
-1. Whether Starr's existing notice and consent to policyholders covers processing of claim documents by this system and by a model provider.
-2. Rules on transferring personal data outside India under the Act and any rules notified under it, and whether they permit the hackathon setup at all for real data.
-3. Obligations that may apply to Starr as a data fiduciary: purpose limitation, security safeguards, breach notification, and handling of data principal requests (access, correction, erasure), and how the copilot supports them.
-4. Whether Starr is or may be designated a significant data fiduciary, and what additional duties follow.
-5. Contract terms needed with each processor (hosting, database, queue, model provider).
+*Draft, not legal advice. Identified on 23 Dec 2026; to be confirmed by Starr compliance. The full map, with how the product meets each rule and what is missing, is in [compliance.md](compliance.md).*
 
 **IRDAI**
 
-1. Requirements on outsourcing of claim-related activities and on where policyholder data and records must be held.
-2. Information and cyber security expectations for insurers that apply to a new system handling claims data.
-3. Record retention requirements for claim files and decision records.
-4. Any expectations on the use of automated or AI-assisted tools in claim decisions, including explainability to the policyholder and human oversight.
+1. **Records in India only.** IRDAI (Maintenance of Information by the Regulated Entities and Sharing of Information by the Authority) Regulations, 2025, F. No. IRDAI/Reg/4/211/2025, notified 1 Jan 2025, Regulation 9(iii): records "pertaining to all the policies issued and all claims made in India shall be held in data centres located and maintained in India only", including those held in electronic mode. The current Anthropic API inference path does not meet this. IRDAI circular IRDAI/SUP/CIR/MISC/84/7/2025 (22 Jul 2025) repeated the point for foreign reinsurer branches [secondary source].
+2. **Retention.** The same regulations, Regulation 16 proviso: at least 10 years (section 5).
+3. **Outsourcing.** The 2017 outsourcing regulations were replaced by the Master Circular on Operations and Allied Matters of Insurers, IRDAI/PPGR/CIR/MISC/97/06/2024, 19 Jun 2024. Para 21.1(iv)(b) bars outsourcing "Decision making… in underwriting and claims functions", so an officer must decide every claim.
+4. **Cyber security.** IRDAI Information and Cyber Security Guidelines 2026, IRDAI/GA&HR/CIR/MISC/51/4/2026, 6 Apr 2026, replacing the 24 Apr 2023 guidelines. Annexure A controls 149 to 151 ask whether the cloud provider is MeitY-empanelled with a valid STQC audit, and require an NDA and deletion at contract end.
+5. **AI in claims.** No binding rule as of 23 Dec 2026. A Working Group on AI Governance was set up by office order IRDAI/GA&HR/ORD/MISC/90/06/2026 on 17 Jun 2026.
 
-The pilot does not start on real claims until compliance has answered these and signed off the deployment option in section 3.
+**Digital Personal Data Protection Act, 2023 and DPDP Rules, 2025**
+
+1. **Dates.** The Rules were notified on 13 Nov 2025 (G.S.R. 846(E)). Rules 3, 5 to 16, 22 and 23 apply eighteen months later, about 13 May 2027. Until then the IT Act s.43A and the SPDI Rules, 2011 apply; those allow transfer abroad only to a recipient with equal protection, and only where needed for a lawful contract or with consent [stated from memory].
+2. **Transfers abroad.** Act s.16(2) keeps stricter sectoral rules in force, so the IRDAI in-India rule governs. Rule 15 has no list of barred countries yet. Rule 13(4) can bar Significant Data Fiduciaries from sending specified data out of India.
+3. **Duties as a data fiduciary from May 2027.** Accuracy of data used for a decision (s.8(3)), security safeguards (Rule 6), breach notification to affected people without delay and to the Board within 72 hours (Rule 7), rights requests answered within 90 days (Rule 14(3)), and contracts with every processor (s.8(2)).
+4. **Significant Data Fiduciary.** If Starr is designated: an India-based DPO, an annual impact assessment and audit, and checks that algorithmic software is "not likely to pose a risk to the rights of Data Principals" (Rule 13(3)).
+
+**CERT-In**
+
+1. Directions under s.70B of the IT Act, 28 Apr 2022: ICT logs kept for 180 days within Indian jurisdiction, and incidents reported within 6 hours [stated from memory, not re-verified]. Whether Vercel keeps `bom1` runtime logs in India is unverified.
+
+The pilot does not start on real claims until compliance has confirmed these and signed off the deployment option in section 3.

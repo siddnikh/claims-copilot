@@ -6,7 +6,7 @@ How the copilot goes from the hackathon build to daily use by Starr Health claim
 
 ### Claims operations (head of claims, team leads, 2 to 3 officers)
 
-1. What does "turnaround" start and stop on today: document receipt, last document, decision, or payment? Which stage takes most of the 4 days?
+1. What does "turnaround" start and stop on today: document receipt, last document, decision, or payment? Which stage takes most of the 4 days? The regulator's clock runs from submission of the claim to payment, 15 days for reimbursement, with interest from intimation (see section 4), so we need intimation, submission and payment dates per claim.
 2. How many minutes does an officer spend per claim, by claim type, and how much of that is reading versus waiting for documents?
 3. What is the claim mix by plan (Smart, Family, Senior), cashless versus reimbursement, network versus non-network, and inpatient versus day care?
 4. How do officers decide approve versus partial when only small non-payables are deducted? Our gold data implies a threshold between 1.5% and 9.1% of billed; we use 5% as a working rule. What is the written rule?
@@ -30,6 +30,7 @@ How the copilot goes from the hackathon build to daily use by Starr Health claim
 3. Whether IRDAI expectations for outsourced or automated claim processing require notification, approval or specific disclosures for an AI-assisted decision.
 4. Requirements for explaining a deduction to the member: does a clause reference plus a plain-language reason meet them?
 5. Who signs off a ruleset change before it affects live claims?
+6. The open questions in `compliance.md` section 6: Claims Review Committee approvals, portability credit, the non-payable annexure, proportionate deduction on ICU, and Significant Data Fiduciary status.
 
 ### SIU (special investigations, fraud)
 
@@ -38,6 +39,22 @@ How the copilot goes from the hackathon build to daily use by Starr Health claim
 3. What evidence does SIU need in a referral, and in what format?
 4. How long after a claim is a fraud confirmed? Recall can only be measured on confirmed cases, and that lag shapes the measurement window.
 5. What false-alarm rate is SIU willing to absorb per week?
+
+### Process items to discover
+
+Real claims workflows include steps the hackathon scope leaves out. None blocks the hackathon; each needs a discovery answer before the pilot handles that kind of claim. Sources are in `compliance.md`.
+
+1. **Cashless.** The 2024 health master circular (IRDAI/HLT/CIR/PRO/84/5/2024, 29 May 2024, para 15(a)) tells insurers to keep reimbursement "at bare minimum". Cashless runs on 1-hour authorisation and 3-hour discharge timelines (paras 15(b) and 16). Pre-authorisation and discharge approval are the natural next use case.
+2. **Sum insured.** The sum insured still available, cumulative bonus, restoration, and claims already paid in the policy year. Does the core expose these, or a claims-history call?
+3. **Pre- and post-hospitalisation expenses, and day-care procedures.** How they arrive and how they are linked to the inpatient claim.
+4. **Package rates and network tariffs** (PPN or GIPSA) at network hospitals.
+5. **Multiple policies.** Contribution when the member holds cover with another insurer (master circular para 18).
+6. **Waiting periods and portability.** Whether the core's first policy start date already counts cover carried over through portability or migration (master circular paras 8, 11 and 12). If not, ported members will be rejected wrongly.
+7. **Hospital eligibility.** Registration and the policy's "hospital" definition.
+8. **Payment.** KYC and bank details, and who pays (Starr or a TPA).
+9. **TPA involvement.** Which claims a TPA handles, and what it sends us.
+10. **Accident cases.** When accident detection (MLC, RTA, ICD S and T codes) decides a waiting-period outcome, the claim goes to officer review, because medico-legal cases also involve police intimation.
+11. **Starr conventions, not regulation.** Co-pay applied after sub-limits, and per-line rounding, follow the gold set. Confirm them with claims ops.
 
 ## 2. Assumptions until discovery answers them
 
@@ -59,7 +76,7 @@ Proposed length: 12 weeks after a 2-week setup. Each phase has an exit gate (sec
 | 5 to 8 | Assisted | Work from the workbench: review the proposal, approve or override with a reason | Proposes decision, payable, line reasons and fraud signals; pushes the officer's decision to the core |
 | 9 to 12 | Selective fast lane | Clean claims arrive pre-checked in a separate queue; the officer signs off in one action, or opens it to review | Routes a claim to the fast lane only if every condition below holds |
 
-Fast-lane conditions (all must hold): no fraud signal of any severity, every page classified with confidence above a threshold set from shadow data, no page failed, no clause interpretation call was needed, the claim type and plan are in the agreed scope, the payable is below an amount cap agreed with claims ops, and the ruleset version has passed the eval gate. Officers still sign off each claim; nothing is pushed to the core without that action. Every fast-lane officer also reviews a random sample of 10% of their fast-lane claims in full (proposed rate).
+Fast-lane conditions (all must hold): the proposal is not a rejection (rejections always need Claims Review Committee approval), no fraud signal of any severity, every page classified with confidence above a threshold set from shadow data, no page failed, no clause interpretation call was needed, the claim type and plan are in the agreed scope, the payable is below an amount cap agreed with claims ops, and the ruleset version has passed the eval gate. Officers still sign off each claim; nothing is pushed to the core without that action. Every fast-lane officer also reviews a random sample of 10% of their fast-lane claims in full (proposed rate).
 
 Shadow mode first, because it measures the copilot against officers without changing any outcome and gives the baselines every later target depends on.
 
@@ -90,7 +107,8 @@ Baselines come from shadow mode unless the brief gives one. Targets are proposal
 
 | Metric | Definition | Baseline | Proposed target |
 |---|---|---|---|
-| Turnaround | Last document received to decision pushed to core, median and p90 | 4 days (brief); measure per stage in shadow | Median under 1 working day for pilot claims by week 12 |
+| Turnaround (regulatory) | Claim submission to payment, median and p90, plus the share of reimbursement claims paid within 15 days of submission. This is the regulator's clock: IRDAI Master Circular on Protection of Policyholders' Interests, IRDAI/PP&GR/CIR/MISC/117/9/2024, 5 Sep 2024, Part B para V.3(iii)(6). Interest at bank rate plus 2% runs from intimation (para V.2(ii)) | 4 days (brief); measure per stage in shadow | 100% within 15 days; median under 2 working days for pilot claims by week 12 |
+| Turnaround (copilot stage) | Last document received to decision pushed to core, median and p90. Shows the copilot's own share of the clock | Measure in shadow | Median under 1 working day for pilot claims by week 12 |
 | Officer minutes per claim | Time from opening a claim to decision, from workbench events | Measure in shadow by observation and time study | 50% lower in assisted mode for clean claims |
 | Payable error vs officer final | Absolute difference between copilot payable and officer's final payable, in ₹ and as % of billed, mean and p95 | Measured in shadow | Exact match on 95% of non-query claims; p95 error under 1% of billed |
 | Decision agreement | Share of claims where the copilot's decision equals the officer's final decision | Measured in shadow; compare with two-officer agreement on the held-out set | Within 5 points of human-human agreement |
@@ -111,6 +129,8 @@ From shadow to assisted:
 2. No case where the copilot proposed approve on a claim SIU later confirmed as fraud, or each such case explained and fixed.
 3. Zero duplicate or lost core submissions in sandbox tests that inject SYSTEM_BUSY and SESSION_EXPIRED.
 4. Compliance sign-off on the data residency position for the pilot deployment.
+5. Before any real claim data: the Amazon Bedrock India profile (ap-south-1 and ap-south-2 only) is live as the inference path and has passed the eval gate on the gold and shadow sets. Until then, only synthetic claims are processed. Source: IRDAI Maintenance of Information Regulations 2025, Regulation 9(iii); see `data-residency.md`.
+6. The core push refuses any claim without an officer action, and any rejection without a Claims Review Committee approval record (`compliance.md` section 1).
 
 From assisted to fast lane:
 
