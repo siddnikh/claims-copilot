@@ -8,7 +8,9 @@
 ## Structure
 - `src/app/page.tsx`: overview page (what the system does).
 - `src/app/api/`: route handlers (eval hook, job runner).
-- Planned: `src/app/claims/` (queue), `src/app/claims/[id]/` (claim view), `src/app/metrics/` (turnaround).
+- `src/app/(app)/`: signed-in workbench behind the top-bar shell (`layout.tsx`). Every page wraps its session-reading body in its own `<Suspense>` (cacheComponents validates client navigations per segment).
+- Auth: `src/lib/auth/dal.ts` is the only authorisation boundary. Pages call `verifySession()` / `requireCapability()`; route handlers call `authorize(request, { capability })`. `src/proxy.ts` only redirects optimistically.
+- Shared workbench components live in `src/components/app/` (`StatusChip`, `DecisionBadge`, `ConfidenceBand`, `SlaChip`, `PageHeader`, `PageSkeleton`); keyboard shortcuts go through `src/hooks/use-shortcuts.ts`.
 - Frontend API callers go in `src/api/<area>.ts` (e.g. `src/api/claims.ts`), one function per call.
 
 ## Conventions
