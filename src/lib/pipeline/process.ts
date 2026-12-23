@@ -5,10 +5,18 @@ import { getPolicy } from "@/lib/core";
 import { detectFraud, reportedFraudFlags } from "@/lib/fraud";
 import { hookFields } from "@/lib/evals/hook";
 import { adjudicate } from "@/lib/adjudication";
-import type { ClaimFacts } from "@/lib/types";
-import type { Prisma } from "@/generated/prisma/client";
+import { extractionTrustSignals } from "@/lib/adjudication/engine";
+import type { ClaimFacts, Member } from "@/lib/types";
+import type { Claim, Page, Prisma } from "@/generated/prisma/client";
 
 const json = (v: unknown) => v as Prisma.InputJsonValue;
+
+// A page that failed or returned unusable output must not silently drop out of the evidence.
+export function buildClaimFacts(claim: Claim, pages: Page[], member: Member | null): ClaimFacts {
+  const merged = mergeFacts(claim, pages);
+  const readable = new Set(merged.pages.map((p) => p.pageId));
+  return { ...merged, member, unreadablePageIds: pages.filter((p) => !readable.has(p.id)).map((p) => p.id) };
+}
 
 export async function processClaim(claimId: string) {
   const claim = await db.claim.findUniqueOrThrow({ where: { id: claimId } });
@@ -17,8 +25,8 @@ export async function processClaim(claimId: string) {
   const member = await getPolicy(claim.policyNumber);
   await audit(claimId, "core", "core.policy_fetched", json(member));
 
-  const facts: ClaimFacts = { ...mergeFacts(claim, pages), member };
-  const fraud = await detectFraud(facts);
+  const facts = buildClaimFacts(claim, pages, member);
+  const fraud = [...(await detectFraud(facts)), ...extractionTrustSignals(facts)];
   const result = await adjudicate(facts, fraud);
   const fraudFlags = reportedFraudFlags(fraud);
 
@@ -50,7 +58,7 @@ export async function processClaim(claimId: string) {
       }),
     }),
     db.fraudSignal.createMany({
-      data: fraud.map((f) => ({ claimId, type: f.type, severity: f.severity, message: f.message, evidence: json(f.evidence) })),
+      data: [...fraud, ...result.notices].map((f) => ({ claimId, type: f.type, severity: f.severity, message: f.message, evidence: json(f.evidence) })),
     }),
     db.adjudication.create({
       data: {

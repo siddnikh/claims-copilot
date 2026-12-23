@@ -52,9 +52,13 @@ export function parseAmount(raw: string | number | null | undefined): number | n
 
 export const rupeesToPaise = (rupees: number) => Math.round(rupees * 100);
 
+// Aadhaar numbers may not be stored or shown in full: keep only the last 4 digits.
+const AADHAAR = /(?<![\p{L}\p{N}])[0-9०-९]{4}[ -]?[0-9०-९]{4}[ -]?([0-9०-९]{4})(?![\p{L}\p{N}])/gu;
+export const maskAadhaar = (s: string) => s.replace(AADHAAR, "XXXX XXXX $1");
+
 const cleanText = (s: string | null | undefined): string | null => {
   if (s === null || s === undefined) return null;
-  const t = s.replace(/\s+/g, " ").trim();
+  const t = maskAadhaar(s.replace(/\s+/g, " ").trim());
   return t === "" || /^(n\/?a|nil|null|none|-+)$/i.test(t) ? null : t;
 };
 
@@ -130,6 +134,8 @@ export function normalizeExtraction(raw: PageExtraction): PageExtraction {
       : [];
 
   const age = raw.patient_age;
+  const accidentQuote = raw.doc_type === "discharge" ? cleanText(raw.accident_history?.quote) : null;
+  const containsInstructions = raw.contains_instructions === true;
   return {
     doc_type: raw.doc_type,
     confidence: Math.min(1, Math.max(0, Number.isFinite(raw.confidence) ? raw.confidence : 0)),
@@ -151,5 +157,9 @@ export function normalizeExtraction(raw: PageExtraction): PageExtraction {
     printed_total: amount(raw.printed_total),
     line_items,
     notes,
+    // A stated accident without the printed sentence is not evidence.
+    accident_history: accidentQuote ? { stated: raw.accident_history?.stated === true, quote: accidentQuote } : null,
+    contains_instructions: containsInstructions,
+    instructions_quote: containsInstructions ? (cleanText(raw.instructions_quote)?.slice(0, 200) ?? null) : null,
   };
 }

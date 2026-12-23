@@ -4,7 +4,10 @@ import type { Clause } from "./policies";
 // Seam for LLM clause interpretation. The engine never depends on it: deterministic rules decide first,
 // and only lines or diagnoses the rules cannot place are sent here. The model may only choose a clause and
 // quote it; it never returns money. The engine discards any answer whose citation is not a verbatim
-// substring of the chosen clause's text.
+// substring of the chosen clause's text, and sends low-confidence answers to query. A verdict can only
+// lower or hold a payable amount: "payable" on a line the rules hold as non-payable becomes a query.
+// Line descriptions come from claimant documents, so an implementation must pass them to the model as
+// delimited data in the user turn, never in the system prompt.
 
 export type ClauseReasoningRequest =
   | { kind: "line"; position: number; description: string; category: LineCategory; plan: string; candidates: Clause[] }

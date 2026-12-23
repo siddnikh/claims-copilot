@@ -95,6 +95,9 @@ export function annotationToExtractions(a: Annotation): Map<string, PageExtracti
             .map((l) => ({ description: l.description, category: l.category, quantity: l.qty, rate: l.rate, amount: l.amount }))
         : [],
       notes: null,
+      accident_history: null,
+      contains_instructions: false,
+      instructions_quote: null,
     });
   }
   return out;

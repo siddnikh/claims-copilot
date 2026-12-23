@@ -32,6 +32,9 @@ const raw: PageExtraction = {
     { description: "Diet charges for attendant", category: "other", quantity: null, rate: null, amount: 600 },
   ],
   notes: null,
+  accident_history: null,
+  contains_instructions: false,
+  instructions_quote: null,
 };
 
 const usage = { inputTokens: 1800, outputTokens: 900, cacheReadTokens: 3000, cacheWriteTokens: 0 };
