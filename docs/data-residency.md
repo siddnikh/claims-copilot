@@ -2,7 +2,9 @@
 
 The brief requires that data stays in India. This document lists what data the copilot holds, where each piece is stored and processed in the hackathon deployment, where that deployment falls short, and the path to a deployment that meets the requirement.
 
-**The gap, stated plainly:** in the hackathon deployment, page images and clause text are sent to the Anthropic API for inference, and that inference does not run in India. Storage is in India; model processing is not. Everything else in this document either confirms the in-India parts or describes how to close that gap.
+**The gap, stated plainly:** in the hackathon deployment, page images and clause text are sent to the Anthropic API for inference, and that inference does not run in India. Storage is in India; model processing is not. Every page is sent, including member ID cards (Aadhaar and insurer cards), because a page's type is known only after the model has read it. Everything else in this document either confirms the in-India parts or describes how to close that gap.
+
+**Consequence for the submission:** the hackathon deployment processes synthetic claims only. Real claims are blocked until inference runs in India (section 3) and the pilot gate in section 8 is signed off. `src/lib/llm.ts` refuses to send documents to `api.anthropic.com` when `ALLOW_OFFSHORE_INFERENCE=false` and no in-region gateway (`ANTHROPIC_BASE_URL`) is set. The guard is opt-out today (unset means allowed), so a production deploy must set it to `false` explicitly.
 
 ## 1. What data exists
 
@@ -26,9 +28,9 @@ The brief requires that data stays in India. This document lists what data the c
 | QStash | Not hosted in India | Job ids only. Payloads are stored in Postgres; QStash never sees claim data |
 | Anthropic API | Not in India | Each page image or PDF page, and (planned) clause text plus the question about it. Model outputs come back to Mumbai and are stored there |
 | Starr core (SOAP) | Starr's environment | Policy lookups and decisions |
-| Logs | Vercel platform logs | Must not contain claim data; see section 6 |
+| Logs | Vercel platform logs (region unverified) | Error lines are redacted before logging; see section 6 |
 
-Points to verify before the pilot: where Vercel stores build artefacts and function logs for a `bom1` project, and Neon's backup location for an `ap-south-1` project.
+Points to verify before the pilot: where Vercel stores build artefacts and function logs for a `bom1` project, and Neon's backup location for an `ap-south-1` project. Until they are verified, treat both as possibly outside India, which is why section 6 keeps claim data out of logs.
 
 ## 3. Production path for inference
 
@@ -75,21 +77,22 @@ Honest limit: page images are PHI. Redaction lowers the exposure but does not re
 
 1. **Claim records are kept for at least 10 years.** IRDAI (Maintenance of Information by the Regulated Entities and Sharing of Information by the Authority) Regulations, 2025, notified 1 Jan 2025, Regulation 16 proviso: records are kept "for a minimum period of 10 years or as per the extant legal requirements… whichever is later". This covers claim documents, extracted data, decisions, officer actions and the audit log. The DPDP Rules, 2025 (13 Nov 2025) add a minimum of one year for personal data and processing logs (Rule 8(3)) and for security logs (Rule 6(1)(e)), from about 13 May 2027. DPDP Act s.8(7) requires erasure once the purpose is served unless another law requires retention; the IRDAI 10 years is such a law.
 2. **Until a schedule is approved, nothing is deleted automatically.** Starr compliance sets the schedule per data class, starting from the 10-year minimum.
-3. **The audit log must survive claim deletion.** Deleting a claim today cascades to its documents, pages, extracted fields, lines, adjudications, jobs, and also to `AuditEvent`, `OfficerAction` and `FraudSignal` (`prisma/schema.prisma`). That breaks the 10-year rule. The eval hook deletes and recreates claims, so the cascade stays for the grader only. Production needs non-cascading audit relations, an INSERT-only database role for the audit writer, and a 10-year retention schedule.
+3. **The audit log survives claim deletion.** Deleting a claim cascades to its documents, pages, extracted fields, lines, adjudications, fraud signals and jobs, but `AuditEvent` and `OfficerAction` use `ON DELETE RESTRICT`, so a claim with audit history or officer actions cannot be deleted at all. Database triggers also reject UPDATE, DELETE and TRUNCATE on `AuditEvent`. The eval hook resubmits a failed claim by deleting its documents and jobs only. Erasure requests therefore need a defined procedure (delete documents and extracted data, keep audit rows for the 10-year period), to be agreed with compliance.
 4. **Model inputs.** Record which `LlmCall` inputs are retained; ideally store only input hashes and the model output. Confirm the model provider's retention terms (see the hosting table in section 3) in the compliance sign-off.
 
 ### Access control and audit
 
 1. Officers authenticate through Starr's SSO (planned). Roles: officer (own queue), team lead (all claims, metrics), compliance (read-only audit), admin (ruleset releases).
-2. Database credentials are held only by the app and job worker. The production audit writer gets INSERT without UPDATE or DELETE on `AuditEvent`.
+2. Database credentials are held only by the app and job worker. The migration creates a `claims_app` role with `INSERT` and `SELECT` only on `AuditEvent` (and normal rights elsewhere); triggers also reject `UPDATE`, `DELETE` and `TRUNCATE` on `AuditEvent` for every role, and each row is hash-chained (`scripts/verify-audit-chain.ts`). To use the role in production: `ALTER ROLE claims_app LOGIN PASSWORD '…'` (or create a login role that is a member of it), point `DATABASE_URL` at it, and keep the owner credentials in `DIRECT_URL` for migrations only. If the managed database refuses `CREATE ROLE` to the migration user, the migration logs a notice and the role is created by hand with the same grants.
 3. Every officer view of a claim's documents and every action is written to `AuditEvent` (planned for views; built for system events).
 4. The eval hook is off unless `EVAL_HOOK_ENABLED=true` and must be off in production.
 
 ## 6. Keeping claim data out of places it should not be
 
 1. Queue messages carry job ids only (`src/lib/queue/index.ts`).
-2. Error text stored in `Job.lastError` and logs must not include page content or extraction JSON. Handlers throw errors with ids and short reasons; this needs a review once extraction and core modules land, because SOAP faults and model errors can echo input.
-3. No analytics or error-tracking service outside India receives request bodies.
+2. Error text stored in `Job.lastError`, `CoreSubmission.lastError`, audit payloads and logs goes through `safeError` / `safeErrorText` in `src/lib/redact.ts`: name, code and at most 200 characters, with XML or HTML removed and digit runs of 12 or more (Aadhaar, card and phone numbers) masked. Stacks are not stored. SOAP errors no longer quote the response body. Prisma validation errors, which print the values being written, are reduced to their name.
+3. Still to do in other modules: `core.policy_fetched` writes the full member record into its audit payload (it should hold policy number, plan and `found` only, since `Claim.member` already has the record), and the eval route stores raw file URLs (`stripQuery` in `src/lib/redact.ts` removes presigned signatures).
+4. No analytics or error-tracking service outside India receives request bodies.
 
 ## 7. Regulation that applies
 
@@ -115,3 +118,20 @@ Honest limit: page images are PHI. Redaction lowers the exposure but does not re
 1. Directions under s.70B of the IT Act, 28 Apr 2022: ICT logs kept for 180 days within Indian jurisdiction, and incidents reported within 6 hours [stated from memory, not re-verified]. Whether Vercel keeps `bom1` runtime logs in India is unverified.
 
 The pilot does not start on real claims until compliance has confirmed these and signed off the deployment option in section 3.
+
+## 8. Pilot gate checklist
+
+Real claims are not processed until every item has an owner's sign-off.
+
+| Item | Owner | State |
+|---|---|---|
+| Inference runs in India (section 3), verified for the exact model and with no cross-region routing | Engineering lead | Open |
+| Model provider retention terms recorded; zero-data-retention arrangement in place or explicitly waived by compliance | Engineering lead with Starr compliance | Open: no arrangement is configured today |
+| `ALLOW_OFFSHORE_INFERENCE=false` set in production (the guard in `src/lib/llm.ts` allows offshore inference when it is unset) | Engineering lead | Open |
+| Vercel log and build artefact region, Neon backup region verified | Engineering lead | Open |
+| App connects as `claims_app`; audit chain head exported daily outside the database | Engineering lead | Open |
+| ID card handling decided: keep ID pages in India, or accept that they leave India until section 3 is done | Starr compliance | Open |
+| Section 7 questions answered | Starr compliance | Open |
+
+QStash, which is outside India, receives only `APP_BASE_URL` and job ids, so it is not on this list.
+

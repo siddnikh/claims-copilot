@@ -120,11 +120,19 @@ sequenceDiagram
 
 1. QStash is not hosted in India. A message that contains only an opaque id moves no claim data out of the country.
 2. Retries, backoff and failure reasons are queryable with SQL, next to the claim they belong to. The workbench can show "page 3 failed: reason" without asking the queue provider.
-3. Delivery can be lost or doubled without corrupting state. A `POST /api/jobs/sweep` schedule (every minute) re-dispatches queued jobs older than 30 seconds and running jobs whose lock expired. Locally, with no `QSTASH_TOKEN`, the same jobs run in-process via `setTimeout`.
+3. Delivery can be lost or doubled without corrupting state. A `POST /api/jobs/sweep` schedule (every minute) re-dispatches queued jobs older than 30 seconds and running jobs whose lock expired. Locally, with no `QSTASH_TOKEN`, the same jobs run in-process via `setTimeout`, and `src/instrumentation.ts` starts the same sweep in-process every 30 seconds, so a restart does not strand jobs.
 
 **Per-page jobs fit serverless time limits.** Job routes run with `maxDuration` 300 s. A 40-page claim read in one function would exceed that. One page per job keeps each call to a single vision request, lets pages run in parallel, and means a failed page retries alone. A page that fails four times is marked `failed`, audited as `page.extract_failed`, and the claim still proceeds so an officer sees what is missing instead of a stuck claim.
 
-Retries use exponential backoff (2 s, 4 s, 8 s, capped at 60 s). A job that exhausts its attempts becomes `dead`, marks the claim `failed` with the stage and first error line, and writes a `job.dead` audit event.
+Retries use exponential backoff (2 s, 4 s, 8 s, capped at 60 s). The queue guarantees these properties:
+
+1. **The attempts cap holds even when the platform kills a run.** A run that hits the 300 s limit, runs out of memory or is cut off by a deploy never reaches its `catch`. The claim condition itself requires `attempts < maxAttempts`, so once the attempts are spent, the next delivery or sweep takes the give-up path instead of running the handler again.
+2. **A live run is never claimed twice.** The lock (`LOCK_MS`, 330 s) outlives the route's `maxDuration` (300 s).
+3. **Permanent errors skip the remaining attempts.** A `PermanentJobError`, or any error with `retryable === false` (such as a `CoreFault` for `POLICY_NOT_FOUND`), goes straight to the give-up path.
+4. **Give-up is per job kind.** `registerHandler(kind, handler, { onGiveUp })` lets a kind decide what giving up means. Without a hook, the job becomes `dead`, the claim is marked `failed` with the error line, and a `job.dead` audit event is written. If the hook itself fails, the job waits 60 s and the sweep retries the hook; the handler is not run again.
+5. **Errors are stored redacted.** `Job.lastError` and audit payloads hold `safeErrorText(err)` from `src/lib/redact.ts`: name, code and at most 200 characters, with markup removed and digit runs of 12 or more masked. Stacks are never stored.
+
+Fan-out uses `enqueueMany` (one insert and one batched QStash publish). `runInline(jobIds)` runs already-enqueued jobs inside the current invocation with bounded concurrency; their QStash delivery then finds the job claimed or finished and skips, so durability does not depend on the inline call. QStash flow control (key `llm`, `QSTASH_LLM_PARALLELISM`, default 8) caps how many `page.extract` deliveries run at once across all claims.
 
 ### 2. Page reading with a vision model
 
@@ -196,7 +204,15 @@ Each run of `claim.adjudicate` appends an `Adjudication` row with `engineVersion
 
 ## Append-only audit events
 
-`AuditEvent` rows record actor (`system`, `llm`, `core`, `officer:<id>`), type and payload. Code only ever inserts them. Events written today: `claim.received`, `claim.files_ingested`, `page.extract_failed`, `core.policy_fetched`, `claim.adjudicated`, `job.dead`. Planned: officer approve and override, core push, core reconcile, reconcile mismatch, clause interpretation calls.
+`AuditEvent` rows record actor (`system`, `llm`, `core`, `officer:<id>`), type and payload. The database enforces append-only, not just the code:
+
+1. Triggers reject every `UPDATE`, `DELETE` and `TRUNCATE` on `AuditEvent`.
+2. `AuditEvent` and `OfficerAction` reference `Claim` with `ON DELETE RESTRICT`, so a claim that has audit history or officer actions cannot be deleted.
+3. A `BEFORE INSERT` trigger chains every row: `hash = sha256(prevHash, id, claimId, actor, type, payload, createdAt)`, with writers serialised by an advisory lock and `seq` giving chain order. Every writer joins the chain, including raw SQL.
+4. `bun scripts/verify-audit-chain.ts` recomputes every hash in TypeScript, checks the links, and prints the head (`seq:hash`). The table owner can disable triggers and recompute hashes, so the head should be exported daily to storage outside this database. Running the script with `--anchor seq:hash` then detects a rewrite of any row up to the anchored one, and a deleted tail.
+5. The migration creates a `claims_app` role with `INSERT` and `SELECT` only on `AuditEvent`. The app and worker should connect as that role and migrations as the owner (`DIRECT_URL` in `prisma.config.ts`).
+
+Events written today: `claim.received`, `claim.files_ingested`, `page.extract_failed`, `core.policy_fetched`, `claim.adjudicated`, `job.dead`, `core.submitted`, `core.submit_failed`, `core.reconciled`, `core.mismatch`. Planned: officer approve and override, clause interpretation calls.
 
 ## How every field links to its source page
 
@@ -226,6 +242,6 @@ The reasons: the same input must give the same number every time (replay), the n
 
 ## Known gaps
 
-1. The eval hook deletes and recreates a claim that previously failed. Because `AuditEvent` cascades on claim delete, that removes the failed run's audit events. Append-only is a code convention today; production needs a non-cascading audit relation and a database role without UPDATE or DELETE on `AuditEvent`.
+1. The eval hook resubmits a claim that previously failed by keeping the claim row and deleting only its documents and jobs, so the failed run's audit events stay. The `claims_app` role exists after migration, but it has no login and the deployment still connects as the owner; switching `DATABASE_URL` to a `claims_app` login is a deployment step.
 2. `docker-compose.yml` runs Postgres only. A full on-prem compose (app, job worker, model endpoint) is not built.
 3. `core.push` and `core.reconcile` are declared job kinds without handlers.
