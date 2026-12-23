@@ -4,13 +4,14 @@ import { deriveRequestId, pushDecision, reconcile } from "@/lib/core/push";
 import { MockCore } from "@/lib/core/testing/mock-core";
 import { db } from "@/lib/db";
 
-// Uses the local Postgres from .env; every row created here hangs off a TEST-CORE- claim deleted afterwards.
+// Uses the local Postgres from .env; every row created here hangs off a TEST-CORE- claim. The claims
+// stay behind: they carry audit events, and the database refuses to delete those.
 const mock = MockCore.start();
 const createdClaims: string[] = [];
 
 afterAll(async () => {
   mock.stop();
-  if (createdClaims.length) await db.claim.deleteMany({ where: { id: { in: createdClaims } } });
+  if (createdClaims.length) await db.coreSubmission.deleteMany({ where: { claimId: { in: createdClaims } } });
 });
 
 beforeEach(() => {
