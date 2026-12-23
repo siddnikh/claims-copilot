@@ -17,4 +17,4 @@ Vercel, function region bom1 (Mumbai), with Neon Postgres in Mumbai and QStash. 
 - Functions have a time limit (`maxDuration` 300 s on job routes), so work is split into per-page jobs.
 - The eval hook's request and response shapes are fixed by the graders.
 - The repository must be public.
-- An on-prem Docker Compose install is a bonus goal; keep everything runnable as plain Node/Bun processes against Postgres.
+- On-prem: Docker Compose install in `docker-compose.onprem.yml` and `Dockerfile` (`make onprem-up`, see `docs/onprem.md`). Keep everything runnable as plain Node/Bun processes against Postgres, with no QStash.

@@ -29,7 +29,8 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
-  /* config options here */
+  // A self-contained server bundle for the on-prem Docker image; Vercel ignores it.
+  output: "standalone",
   cacheComponents: true,
   partialPrefetching: true,
   poweredByHeader: false,

@@ -1,0 +1,15 @@
+.git
+.gitignore
+.next
+node_modules
+src/generated
+data/pack
+.env*
+!.env.example
+.vercel
+.claude
+*.tsbuildinfo
+next-env.d.ts
+Dockerfile
+docker-compose*.yml
+.dockerignore

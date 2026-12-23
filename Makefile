@@ -1,12 +1,12 @@
 # Starr Claims Copilot: the single entry point. Run `make help`.
 .DEFAULT_GOAL := help
-.PHONY: help setup dev db db-reset studio data test eval eval-fake lint check build deploy clean
+.PHONY: help setup dev db db-reset studio data test eval eval-fake lint check build deploy clean onprem-up onprem-down onprem-logs
 
 help: ## Show this help
 	@echo "Usage: make <target>"
 	@echo ""
 	@grep -hE '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | sort | \
-		awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-12s\033[0m %s\n", $$1, $$2}'
+		awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-13s\033[0m %s\n", $$1, $$2}'
 
 setup: ## Install deps, create .env, start Postgres, migrate (run once after clone)
 	bun install
@@ -58,3 +58,15 @@ deploy: ## Deploy to Vercel (Mumbai, bom1) as production
 
 clean: ## Remove build output and dependencies
 	rm -rf .next node_modules
+
+ONPREM := docker compose -f docker-compose.onprem.yml --env-file .env.onprem
+
+onprem-up: ## On-prem: build images, migrate, start Postgres + app (needs .env.onprem)
+	@test -f .env.onprem || { echo "Missing .env.onprem: cp .env.onprem.example .env.onprem and fill it in"; exit 1; }
+	$(ONPREM) up -d --build --wait db app
+
+onprem-down: ## On-prem: stop the stack (data volume is kept)
+	$(ONPREM) down
+
+onprem-logs: ## On-prem: follow app, migration and database logs
+	$(ONPREM) logs -f --tail=200

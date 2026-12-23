@@ -1,0 +1,58 @@
+# On-prem install: Postgres, a one-shot migration and the Next.js app.
+# Jobs run in-process in the app (no QStash); the app re-dispatches lost jobs itself.
+# Run through the Makefile (make onprem-up) or:
+#   docker compose -f docker-compose.onprem.yml --env-file .env.onprem up -d --build
+# The dev database (docker-compose.yml, make db) is separate and unaffected.
+name: claims-copilot
+
+x-app-env: &app-env
+  env_file: .env.onprem
+  environment:
+    DATABASE_URL: postgresql://${POSTGRES_USER:-claims}:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env.onprem}@db:5432/${POSTGRES_DB:-claims}
+    # Inside the container the request URL carries the bind address (0.0.0.0), so status_url needs an explicit origin.
+    EVAL_PUBLIC_BASE_URL: ${EVAL_PUBLIC_BASE_URL:-http://localhost:${APP_PORT:-3000}}
+
+services:
+  db:
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-claims}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env.onprem}
+      POSTGRES_DB: ${POSTGRES_DB:-claims}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+    # No host port: only the app reaches the database. For backups use `docker compose exec db pg_dump`.
+
+  migrate:
+    build:
+      context: .
+      target: migrate
+    image: claims-copilot-migrate:${IMAGE_TAG:-latest}
+    <<: *app-env
+    restart: "no"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  app:
+    build:
+      context: .
+      target: runner
+    image: claims-copilot:${IMAGE_TAG:-latest}
+    <<: *app-env
+    restart: unless-stopped
+    ports:
+      - "${APP_BIND:-127.0.0.1}:${APP_PORT:-3000}:3000"
+    stop_grace_period: 30s
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+volumes:
+  pgdata:
