@@ -1,0 +1,97 @@
+// Bun Snapshot v1, https://bun.sh/docs/test/snapshots
+
+exports[`eval hook contract with every opt-in protection off first POST queues the claim and returns the status URL 1`] = `
+{
+  "body": "{"status_url":"http://localhost:3000/api/eval/claims/TEST-CONTRACT-NEW","claim_id":"TEST-CONTRACT-NEW","id":"<row-id>"}",
+  "contentType": "application/json;charset=utf-8",
+  "status": 202,
+}
+`;
+
+exports[`eval hook contract with every opt-in protection off repeat POST for an in-flight claim returns the same status URL without re-queuing 1`] = `
+{
+  "body": "{"status_url":"http://localhost:3000/api/eval/claims/TEST-CONTRACT-REPEAT","claim_id":"TEST-CONTRACT-REPEAT","id":"<row-id>"}",
+  "contentType": "application/json;charset=utf-8",
+  "status": 202,
+}
+`;
+
+exports[`eval hook contract with every opt-in protection off POST for a failed claim resets and re-queues it 1`] = `
+{
+  "body": "{"status_url":"http://localhost:3000/api/eval/claims/TEST-CONTRACT-FAILED","claim_id":"TEST-CONTRACT-FAILED","id":"<row-id>"}",
+  "contentType": "application/json;charset=utf-8",
+  "status": 202,
+}
+`;
+
+exports[`eval hook contract with every opt-in protection off network defaults to true and the claim id is URL-encoded in the status URL 1`] = `
+{
+  "body": "{"status_url":"http://localhost:3000/api/eval/claims/TEST-CONTRACT-A%20B%2FC","claim_id":"TEST-CONTRACT-A B/C","id":"<row-id>"}",
+  "contentType": "application/json;charset=utf-8",
+  "status": 202,
+}
+`;
+
+exports[`eval hook contract with every opt-in protection off invalid bodies are rejected with 400 1`] = `
+{
+  "body": "{"error":{"errors":[],"properties":{"claim_id":{"errors":["Too small: expected string to have >=1 characters"]},"policy_number":{"errors":["Invalid input: expected string, received undefined"]},"files":{"errors":["Too small: expected array to have >=1 items"]}}}}",
+  "contentType": "application/json;charset=utf-8",
+  "status": 400,
+}
+`;
+
+exports[`eval hook contract with every opt-in protection off invalid bodies are rejected with 400 2`] = `
+{
+  "body": "{"error":{"errors":["Invalid input: expected object, received null"]}}",
+  "contentType": "application/json;charset=utf-8",
+  "status": 400,
+}
+`;
+
+exports[`eval hook contract with every opt-in protection off GET returns the queued status 1`] = `
+{
+  "body": "{"status":"queued","result":null}",
+  "contentType": "application/json;charset=utf-8",
+  "status": 200,
+}
+`;
+
+exports[`eval hook contract with every opt-in protection off GET returns the ready result shape 1`] = `
+{
+  "body": "{"status":"ready","result":{"decision":"partial","payable_amount":12345.5,"fields":{"patient_name":"Asha Rao","admission_date":"2024-03-01","discharge_date":"2024-03-04","diagnosis":"Dengue fever","total_billed":15000.5},"fraud_flags":["total_mismatch"]}}",
+  "contentType": "application/json;charset=utf-8",
+  "status": 200,
+}
+`;
+
+exports[`eval hook contract with every opt-in protection off GET for an officer override reports the officer's decision 1`] = `
+{
+  "body": "{"status":"ready","result":{"decision":"reject","payable_amount":0,"fields":{"patient_name":null,"admission_date":null,"discharge_date":null,"diagnosis":null,"total_billed":null},"fraud_flags":[]}}",
+  "contentType": "application/json;charset=utf-8",
+  "status": 200,
+}
+`;
+
+exports[`eval hook contract with every opt-in protection off GET for an unknown claim is a 404 with the failed shape 1`] = `
+{
+  "body": "{"status":"failed","result":null,"error":"unknown claim"}",
+  "contentType": "application/json;charset=utf-8",
+  "status": 404,
+}
+`;
+
+exports[`eval hook contract with every opt-in protection off the hook is a 404 when EVAL_HOOK_ENABLED is not true 1`] = `
+{
+  "body": "Not found",
+  "contentType": null,
+  "status": 404,
+}
+`;
+
+exports[`eval hook contract with every opt-in protection off the hook is a 404 when EVAL_HOOK_ENABLED is not true 2`] = `
+{
+  "body": "Not found",
+  "contentType": null,
+  "status": 404,
+}
+`;

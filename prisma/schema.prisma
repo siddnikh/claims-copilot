@@ -51,6 +51,7 @@ model Claim {
   officerDecision   Decision?
   officerPayablePaise Int?
   officerId         String?
+  submissionHash    String?
   receivedAt        DateTime    @default(now())
   readyAt           DateTime?
   decidedAt         DateTime?
