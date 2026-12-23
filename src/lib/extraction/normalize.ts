@@ -1,4 +1,4 @@
-import type { LineCategory, PageExtraction } from "@/lib/types";
+import type { Box, FieldSource, LineCategory, PageExtraction } from "@/lib/types";
 
 const MONTHS: Record<string, number> = {
   jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, sept: 9, oct: 10, nov: 11, dec: 12,
@@ -107,6 +107,44 @@ export function splitDiagnosis(raw: string | null | undefined): { name: string |
   return m ? { name: cleanText(m[1]), icd10: m[2].toUpperCase() } : { name: t, icd10: null };
 }
 
+const MIN_BOX_SIDE = 0.003;
+const clamp01 = (n: number) => Math.min(1, Math.max(0, n));
+
+// A usable region in page fractions, or null: values outside 0-1 (pixels, or a guess off the page) are not trusted.
+export function normalizeBox(b: Box | null | undefined): Box | null {
+  if (!b) return null;
+  const { x, y, w, h } = b;
+  if (![x, y, w, h].every(Number.isFinite)) return null;
+  if (x < -0.01 || y < -0.01 || x + w > 1.01 || y + h > 1.01) return null;
+  const box = { x: clamp01(x), y: clamp01(y), w: clamp01(Math.min(w, 1 - clamp01(x))), h: clamp01(Math.min(h, 1 - clamp01(y))) };
+  if (box.w < MIN_BOX_SIDE || box.h < MIN_BOX_SIDE) return null;
+  const round = (n: number) => Math.round(n * 10_000) / 10_000;
+  return { x: round(box.x), y: round(box.y), w: round(box.w), h: round(box.h) };
+}
+
+// Stored sources keep the wire shape so every stored extraction still parses as one; an unplaced value has a 0 box.
+export const sourceBox = (s: Pick<FieldSource, "x" | "y" | "w" | "h">): Box | null => (s.w > 0 && s.h > 0 ? { x: s.x, y: s.y, w: s.w, h: s.h } : null);
+
+const QUOTE_MAX = 200;
+const cleanQuote = (s: string | null | undefined) => cleanText(s)?.slice(0, QUOTE_MAX) ?? null;
+
+function normalizeSources(sources: FieldSource[], kept: PageExtraction, pageConfidence: number): FieldSource[] {
+  const out: FieldSource[] = [];
+  for (const s of sources) {
+    if (kept[s.field] === null || out.some((o) => o.field === s.field)) continue;
+    const box = normalizeBox(s);
+    const quote = cleanQuote(s.quote);
+    if (!box && !quote) continue;
+    out.push({
+      field: s.field,
+      ...(box ?? { x: 0, y: 0, w: 0, h: 0 }),
+      quote: quote ?? "",
+      confidence: Number.isFinite(s.confidence) ? clamp01(s.confidence) : pageConfidence,
+    });
+  }
+  return out;
+}
+
 const appendNote = (notes: string | null, note: string) => (notes ? `${notes}; ${note}` : note);
 
 // Deterministic clean-up after the model: ISO dates, finite rupee amounts, trimmed strings, safe categories.
@@ -129,6 +167,8 @@ export function normalizeExtraction(raw: PageExtraction): PageExtraction {
             quantity: l.quantity === null || !Number.isFinite(l.quantity) ? null : l.quantity,
             rate: amount(l.rate),
             amount: amount(l.amount),
+            ...(l.box !== undefined && { box: normalizeBox(l.box) }),
+            ...(l.quote !== undefined && { quote: cleanQuote(l.quote) }),
           }))
           .filter((l): l is typeof l & { amount: number } => l.amount !== null && !(l.amount === 0 && l.description === ""))
       : [];
@@ -136,9 +176,10 @@ export function normalizeExtraction(raw: PageExtraction): PageExtraction {
   const age = raw.patient_age;
   const accidentQuote = raw.doc_type === "discharge" ? cleanText(raw.accident_history?.quote) : null;
   const containsInstructions = raw.contains_instructions === true;
-  return {
+  const confidence = Math.min(1, Math.max(0, Number.isFinite(raw.confidence) ? raw.confidence : 0));
+  const out: PageExtraction = {
     doc_type: raw.doc_type,
-    confidence: Math.min(1, Math.max(0, Number.isFinite(raw.confidence) ? raw.confidence : 0)),
+    confidence,
     handwritten: raw.handwritten,
     language: cleanText(raw.language)?.toLowerCase() ?? "en",
     patient_name: normalizeName(raw.patient_name),
@@ -162,4 +203,6 @@ export function normalizeExtraction(raw: PageExtraction): PageExtraction {
     contains_instructions: containsInstructions,
     instructions_quote: containsInstructions ? (cleanText(raw.instructions_quote)?.slice(0, 200) ?? null) : null,
   };
+  if (raw.sources !== undefined) out.sources = normalizeSources(raw.sources, out, confidence);
+  return out;
 }

@@ -1,7 +1,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { z } from "zod";
 import type { ContentBlockParam } from "@anthropic-ai/sdk/resources/messages";
-import { PageExtractionSchema, type ClaimFacts, type PageExtraction } from "@/lib/types";
+import { BoxSchema, FieldSourceSchema, PageExtractionSchema, type ClaimFacts, type PageExtraction } from "@/lib/types";
 import type { Claim, Page } from "@/generated/prisma/client";
 import { costUsd, getLlmClient, type Effort, type LlmClient, type TokenUsage } from "@/lib/llm";
 import { ImageRejectedError, prepareImage } from "@/lib/extraction/image";
@@ -36,15 +36,19 @@ const PDF_SCAN_AS_IMAGE = !/^(0|false|no)$/i.test(process.env.EXTRACTION_PDF_AS_
 // The API rejects structured-output schemas with more than 16 nullable or union-typed properties, and the page schema
 // has more. accident_history stays nullable because the prompt asks for null and it decides the waiting-period waiver.
 // Free-text fields go on the wire as plain strings with "" for absent; normalizeExtraction maps "" to null,
-// so the normalized result is unchanged. Every wire value is also a valid PageExtraction.
+// so the normalized result is unchanged. Every wire value is also a valid PageExtraction. Source boxes and quotes
+// are required plain numbers and strings for the same reason (a zero-size box or "" means not located).
 export const MAX_SCHEMA_UNIONS = 16;
 const absentAsEmpty = z.string().describe('Empty string "" when not printed on this page.');
+const LineItemSchema = PageExtractionSchema.shape.line_items.element;
 export const PageExtractionWireSchema = PageExtractionSchema.extend({
   hospital: absentAsEmpty,
   procedure: absentAsEmpty,
   room_type: absentAsEmpty,
   notes: z.string().describe('Empty string "" when there is nothing to report.'),
   instructions_quote: absentAsEmpty,
+  line_items: z.array(LineItemSchema.extend({ box: BoxSchema, quote: z.string() })),
+  sources: z.array(FieldSourceSchema),
 });
 
 export type ExtractPageInput = {
