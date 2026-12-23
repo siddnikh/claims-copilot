@@ -66,8 +66,9 @@ export function decisionInForce(actions: OfficerAction[], latestAdjudicationId: 
           : null;
     } else if (CLEARING_ACTIONS.has(a.action)) {
       current = null;
-    } else if (a.action === "signoff" && current && d.decisionActionId === current.action.id) {
-      current = { ...current, signoff: a };
+    } else if (a.action === "signoff" && current !== null && d.decisionActionId === current.action.id) {
+      const signed: DecisionInForce = { action: current.action, signoff: a, needsSignoff: current.needsSignoff, adjudicationId: current.adjudicationId };
+      current = signed;
     }
   }
   return current;
